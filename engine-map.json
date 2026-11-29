@@ -8,14 +8,27 @@
         { "gruppe": "Editor-Kern", "name": "Objektart-Register", "detail": "Schema, Prüfung, Griffe", "status": "fertig" },
         { "gruppe": "Editor-Kern", "name": "Befehle", "detail": "Rückgängig/Wiederholen", "status": "fertig" },
         { "gruppe": "Editor-Kern", "name": "Auswahl", "detail": "je Modul", "status": "fertig" },
-        { "gruppe": "Editor-Kern", "name": "Tafeln/Layout", "detail": "layout v1, ImGui-Hülle", "status": "fertig" },
-        { "gruppe": "Studio", "name": "Aether Studio", "detail": "Windows + Web; Asteroiden, Felder", "status": "vorschau" }
+        { "gruppe": "Editor-Kern", "name": "Tafeln/Layout", "detail": "layout v1, ImGui-Hülle, Glas-Tafeln", "status": "fertig" },
+        { "gruppe": "Editor-Kern", "name": "Tastenkürzel", "detail": "einstellbar, je Gerät gespeichert", "status": "fertig" },
+        { "gruppe": "Studio", "name": "Aether Studio", "detail": "Windows + Web; Asteroiden, Felder, Szene (Kamera, Foto), Screens", "status": "vorschau" }
       ]
     },
     {
       "name": "Spiel/Lua",
       "bausteine": [
         { "name": "Lua-Skripting", "status": "geplant" }
+      ]
+    },
+    {
+      "name": "Inhalte",
+      "bausteine": [
+        { "name": "Inhalts-Kern", "detail": "Formate, Prüfziffer, Paletten", "status": "fertig" },
+        { "name": "Asteroiden-Generator", "detail": "Stil B, Rezepte", "status": "fertig" },
+        { "name": "Seed-System", "detail": "Asteroid-Code v01; Feld-Code, Generator v1 eingefroren", "status": "fertig" },
+        { "name": "Welt-Formate", "detail": "System, Region, Area; Prüfregeln", "status": "vorschau" },
+        { "name": "Karten-Baustein", "detail": "Spiel und Studio", "status": "fertig" },
+        { "name": "Planeten", "detail": "Code V01, Erzeuger v1, nicht eingefroren", "status": "vorschau" },
+        { "name": "Prüfwerkzeug", "detail": "aether_data_check, im CI", "status": "fertig" }
       ]
     },
     {
@@ -40,10 +53,11 @@
         { "name": "Spielschleife", "detail": "60 Hz", "status": "fertig" },
         { "name": "Frame-Zeiten", "detail": "Messung, 1-s-Fenster", "status": "fertig" },
         { "name": "Bestimmte Rechnung", "detail": "AetherHash, bitgleich", "status": "fertig" },
-        { "name": "Kamera-Rechnung", "detail": "Kreisen, freier Flug", "status": "fertig" },
+        { "name": "Kamera-Rechnung", "detail": "Kreisen, freier Flug, Foto-Kamera, orthografisch", "status": "fertig" },
+        { "name": "Sichtregel C", "detail": "Leitformat 16:9, Spiel und Studio", "status": "fertig" },
         { "name": "Gesten", "detail": "Finger, Antippen, Zwei-Finger", "status": "fertig" },
         { "name": "Texttabelle", "detail": "Sprachen de/en", "status": "fertig" },
-        { "name": "Foto-Funktion", "detail": "PNG/JPEG", "status": "fertig" },
+        { "name": "Foto-Funktion", "detail": "PNG/JPEG, Kachel-Aufnahme großer Fotos", "status": "fertig" },
         { "name": "Daten-Schnittstelle", "detail": "eingebettete Tabelle", "status": "fertig" },
         { "name": "Projekt-Speicher", "detail": "Ordner, Browser (IndexedDB)", "status": "fertig" }
       ]
@@ -56,7 +70,7 @@
         { "gruppe": "Plattform", "name": "Web/Emscripten", "status": "fertig" },
         { "gruppe": "Plattform", "name": "Einstellungen/Speicher", "detail": "Speichern mit Ergebnis", "status": "fertig" },
         { "gruppe": "Plattform", "name": "Tastatur", "detail": "physische Tasten, Tastensperren", "status": "fertig" },
-        { "gruppe": "Renderer", "name": "OpenGL ES 3.0 / WebGL 2", "detail": "Ferndurchgang, Teilrechteck", "status": "vorschau" },
+        { "gruppe": "Renderer", "name": "OpenGL ES 3.0 / WebGL 2", "detail": "Ferndurchgang, Teilrechteck, Kacheln, orthografisch, Glätten", "status": "vorschau" },
         { "gruppe": "Renderer", "name": "WebGPU", "status": "geplant" },
         { "gruppe": "Renderer", "name": "Vulkan-RHI", "status": "geplant" }
       ]

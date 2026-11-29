@@ -570,6 +570,9 @@ Rate-Limit (mit Uhrzeit), keine Verbindung, fehlende `ROADMAP.md`, fehlenden Wor
 - `status`: `fertig`, `vorschau` oder `geplant` (andere Werte werden als „unbekannt“ angezeigt).
 - `detail` (z. B. Bibliothek) und `gruppe` (Unterzeile innerhalb einer Schicht) sind optional.
 - Felder wie `$hinweis` werden ignoriert. Nach dem Merge auf `main` ist die Änderung live.
+- `tests/project.test.js` prüft die echte Datei: jede Schicht mit Namen und mindestens einem Baustein, jeder Baustein
+  mit `name`, `status` nur `fertig`/`vorschau`/`geplant`, kein Name doppelt innerhalb einer Schicht, keine PR-Nummer
+  im `detail`.
 
 ## Tools
 
