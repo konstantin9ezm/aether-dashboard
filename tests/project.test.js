@@ -812,6 +812,134 @@ test('engine-map.json: kaputt, fehlend und mit unbekannten Werten', async () => 
   await context.close();
 });
 
+// ---------------------------------------------------------------------------
+// Engine-Karte aus aether (engine-map.json in aether main, wie ROADMAP.md) mit Rückfall
+// ---------------------------------------------------------------------------
+describe('Engine-Karte aus aether mit Rückfall auf die Dashboard-Kopie', () => {
+  const AETHER_MAP = { schichten: [
+    { name: 'Aus aether', bausteine: [{ gruppe: 'G', name: 'Nur-in-aether', detail: 'gemockt', status: 'vorschau' }, { name: 'Zweiter', status: 'fertig' }] },
+    { name: 'Unten', bausteine: [{ name: 'Dritter', status: 'geplant' }] }
+  ] };
+  const eigeneAnzahl = () => JSON.parse(fs.readFileSync(path.join(ROOT, 'engine-map.json'), 'utf8')).schichten.flatMap((l) => l.bausteine).length;
+  const API_MAP = /^https:\/\/api\.github\.com\/repos\/konstantin9ezm\/aether\/contents\/engine-map\.json(\?|$)/;
+
+  // Eigene Route nur für engine-map.json aus aether (hat Vorrang vor githubApi). st.antwort: Art der Antwort.
+  async function seite(withToken) {
+    const r = await newPage(null, { withToken });
+    const st = { antwort: 'ok', anfragen: [], wartend: [] };
+    await r.page.addInitScript(() => { window.AETHER_TEST_PROJECT_TIMEOUT_MS = 2000; });
+    await r.context.route(API_MAP, async (route) => {
+      const req = route.request();
+      if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: { ...CORS, 'access-control-allow-methods': 'GET', 'access-control-allow-headers': 'Authorization, Accept' } });
+      const h = await req.allHeaders();
+      st.anfragen.push({ url: req.url(), auth: h.authorization || null, accept: h.accept || '' });
+      const raw = (status, body) => route.fulfill({ status, headers: { ...CORS, ...rate(4990), 'content-type': 'application/vnd.github.raw+json; charset=utf-8' }, body });
+      switch (st.antwort) {
+        case 'ok': return raw(200, JSON.stringify(AETHER_MAP));
+        case 'fehlt': return json(route, 404, { message: 'Not Found' });
+        case 'fehler': return json(route, 500, { message: 'Server Error' });
+        case 'abbruch': return route.abort('connectionreset');
+        case 'verboten': return json(route, 403, { message: 'Resource not accessible by personal access token' });
+        case 'kaputt': return raw(200, '{ "schichten": [ kaputt');
+        case 'form': return raw(200, JSON.stringify({ layers: AETHER_MAP.schichten }));
+        case 'ohneNamen': return raw(200, JSON.stringify({ schichten: [{ name: 'X', bausteine: [{ status: 'fertig' }] }] }));
+        case 'haengt': {
+          await new Promise((go) => st.wartend.push(go));
+          return route.fulfill({ status: 500, body: '' }).catch(() => { /* Seite schon weg */ });
+        }
+      }
+      throw new Error('unbekannte Antwort ' + st.antwort);
+    });
+    return { ...r, st };
+  }
+  async function fertig(page) {
+    await page.waitForSelector('#engineQuelle', { timeout: 10000 });
+    assert.equal(await page.$('#engineBody .loadline'), null, 'kein „Lade …“');
+    return { quelle: await text(page, '#engineQuelle'), art: await page.getAttribute('#engineQuelle', 'data-quelle'),
+      chips: await page.$$eval('#engineBody .chip .cn', (cs) => cs.map((c) => c.textContent)) };
+  }
+  async function neu(page) {
+    await page.click('#projReload');
+    return fertig(page);
+  }
+
+  test('Quelle aether bei gültiger Antwort; danach Fehler → zwischengespeicherte Fassung vor der eigenen Kopie', async () => {
+    mock.reset();
+    const { context, page, log, st } = await seite(true);
+    await openProject(page);
+    let r = await fertig(page);
+    assert.equal(r.quelle, 'Quelle: aether main');
+    assert.equal(r.art, 'aether');
+    assert.deepEqual(r.chips, ['Nur-in-aether', 'Zweiter', 'Dritter'], 'Karte aus aether');
+    assert.match(await text(page, '#engineLegend'), /fertig: 1.*Vorschau: 1.*geplant: 1/);
+    assert.equal(st.anfragen.length, 1);
+    assert.match(st.anfragen[0].url, /contents\/engine-map\.json\?ref=main$/, 'aether main');
+    assert.equal(st.anfragen[0].auth, `Bearer ${TOKEN}`, 'derselbe Lesezugang wie ROADMAP.md');
+    assert.ok(st.anfragen[0].accept.includes('application/vnd.github.raw'), 'roh geladen wie ROADMAP.md');
+    // Aussehen der Karte unverändert: nur eine Zeile dazu, Klasse wie die übrigen Hinweise.
+    assert.equal(await page.$$eval('#engineBody > *', (ns) => ns.filter((x) => x.id === 'engineQuelle').length), 1);
+    assert.equal(await page.getAttribute('#engineQuelle', 'class'), 'note');
+    const gespeichert = await page.evaluate(() => JSON.parse(localStorage.getItem('aether.engineMapAether')));
+    assert.deepEqual(gespeichert.schichten, AETHER_MAP.schichten, 'Fassung aus aether gespeichert');
+    assert.equal(JSON.stringify(gespeichert).includes(TOKEN), false, 'kein Token im Speicher');
+
+    for (const antwort of ['fehler', 'kaputt', 'fehlt']) {
+      st.antwort = antwort;
+      r = await neu(page);
+      assert.match(r.quelle, /^Quelle: zwischengespeichert \(\d\d\.\d\d\.\d{4}, \d\d:\d\d Uhr\)$/, `${antwort}: ${r.quelle}`);
+      assert.equal(r.art, 'zwischengespeichert');
+      assert.deepEqual(r.chips, ['Nur-in-aether', 'Zweiter', 'Dritter'], `${antwort}: zwischengespeicherte Fassung statt eigener Kopie`);
+    }
+    // ROADMAP-Lesen unverändert daneben
+    assert.equal((await page.$$('#roadmapBody .rm-sec')).length, 4);
+    st.antwort = 'ok';
+    r = await neu(page);
+    assert.equal(r.quelle, 'Quelle: aether main');
+    await assertNoLeak(log, page);
+    await context.close();
+  });
+
+  test('Rückfall auf die Dashboard-Kopie: ohne Lesezugang (keine Anfrage), Fehler, Abbruch, Zeitüberschreitung, kein Zugriff, Datei fehlt, ungültig', async () => {
+    const n = eigeneAnzahl();
+    mock.reset();
+    let { context, page, log, st } = await seite(false);
+    await page.goto(baseUrl);
+    await page.waitForSelector('#tokenView:not([hidden])');
+    await page.click('#tabProject');
+    let r = await fertig(page);
+    assert.equal(r.quelle, 'Quelle: Dashboard-Kopie (Rückfall) – kein Lesezugang');
+    assert.equal(r.art, 'kopie');
+    assert.equal(r.chips.length, n, 'eigene Kopie angezeigt');
+    assert.equal(st.anfragen.length, 0, 'ohne Lesezugang keine Anfrage an aether');
+    assert.equal(mock.requests.length, 0);
+    await assertNoLeak(log, page);
+    await context.close();
+
+    mock.reset();
+    ({ context, page, log, st } = await seite(true));
+    st.antwort = 'fehler';
+    await openProject(page);
+    const erwartet = { fehler: 'nicht erreichbar', abbruch: 'nicht erreichbar', haengt: 'nicht erreichbar', verboten: 'kein Lesezugang',
+      fehlt: 'Datei fehlt', kaputt: 'Datei ungültig', form: 'Datei ungültig', ohneNamen: 'Datei ungültig' };
+    let erst = true;
+    for (const [antwort, grund] of Object.entries(erwartet)) {
+      st.antwort = antwort;
+      const t0 = Date.now();
+      r = erst ? await fertig(page) : await neu(page);
+      erst = false;
+      assert.equal(r.quelle, `Quelle: Dashboard-Kopie (Rückfall) – ${grund}`, antwort);
+      assert.equal(r.art, 'kopie', antwort);
+      assert.equal(r.chips.length, n, `${antwort}: eigene Kopie angezeigt`);
+      if (antwort === 'haengt') assert.ok(Date.now() - t0 < 2000, `Zeitüberschreitung innerhalb des Zeitlimits (${Date.now() - t0} ms)`);
+    }
+    assert.equal(await page.evaluate(() => localStorage.getItem('aether.engineMapAether')), null, 'nichts Ungültiges gespeichert');
+    assert.equal(await page.$('#engineBody .msg'), null, 'keine Fehlerkarte');
+    st.wartend.forEach((go) => go());
+    await assertNoLeak(log, page);
+    await context.close();
+  });
+});
+
 test('engine-map.json ist gültig und wird mit veröffentlicht', () => {
   const map = JSON.parse(fs.readFileSync(path.join(ROOT, 'engine-map.json'), 'utf8'));
   assert.ok(Array.isArray(map.schichten) && map.schichten.length > 0, 'Liste „schichten“ mit mindestens einer Schicht');

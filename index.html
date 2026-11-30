@@ -4391,6 +4391,17 @@
       });
       box.appendChild(sec);
     });
+    // Eine Zeile zur Herkunft im Stil der übrigen Hinweise (Klasse „note“ wie bei der ROADMAP).
+    var q = el('p', 'note', engineQuelleText(em.quelle));
+    q.id = 'engineQuelle';
+    q.dataset.quelle = (em.quelle && em.quelle.art) || '';
+    box.appendChild(q);
+  }
+
+  function engineQuelleText(q) {
+    if (!q || q.art === 'aether') return 'Quelle: ' + REPO_NAME + ' ' + MAIN;
+    if (q.art === 'zwischengespeichert') return 'Quelle: zwischengespeichert (' + (fmtBerlin(q.at) || 'Zeit unbekannt') + ')';
+    return 'Quelle: Dashboard-Kopie (Rückfall) – ' + (q.grund || 'nicht erreichbar');
   }
 
   // --- Steuerung -------------------------------------------------------------------
