@@ -34,7 +34,8 @@ const PROJEKT_ANFRAGEN = [
   `${BASE}/pulls?state=closed&base=main&sort=updated&direction=desc&per_page=50`,
   `${BASE}/commits?sha=main&per_page=50`,
   `${DASH_BASE}/pulls?state=closed&base=main&sort=updated&direction=desc&per_page=50`,
-  `${BASE}/contents/ROADMAP.md?ref=main`
+  `${BASE}/contents/ROADMAP.md?ref=main`,
+  `${BASE}/contents/engine-map.json?ref=main` // seit „Engine-Karte aus aether“ (wie ROADMAP.md)
 ].sort();
 
 // Beobachter: „Lade …“-Zeilen, Fehlerkarten oder Meldungen, die während des Tests auftauchen.
@@ -235,7 +236,7 @@ describe('Teil D – Daten selbst aktualisieren', () => {
       await watchNoise(page);
       mock.mode = mode;
       const n0 = await autoLen(page);
-      // engine-map.json kommt vom eigenen Ursprung und gelingt weiter: „teilweise“
+      // engine-map.json fällt auf die eigene Kopie (eigener Ursprung) zurück und gelingt weiter: „teilweise“
       await untilAuto(page, 'teilweise', 2, n0);
       assert.deepEqual(await page.evaluate(() => ['ciBody', 'timelineBody', 'roadmapBody', 'engineBody'].slice(0, 3).map((id) => document.getElementById(id).innerHTML)), html.slice(0, 3), 'Projektansicht unverändert');
       assert.equal(await page.textContent('#projStamp'), stamp);

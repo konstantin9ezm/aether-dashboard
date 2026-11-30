@@ -4219,7 +4219,12 @@
   }
 
   // --- 4. Engine-Karte -----------------------------------------------------------
+  // Gepflegt wird engine-map.json in aether (Wurzel, neben ROADMAP.md, seit aether PR #107). Gelesen wird sie wie
+  // ROADMAP.md: api() aus gemeinsam.js, gleiches Token (nur Lesen), Branch main, Zeitlimit und 60-s-Cache wie dort.
+  // Rückfall in dieser Reihenfolge: zuletzt aus aether geladene Fassung (Offline-Speicher, localStorage), dann die
+  // eigene Kopie im Dashboard (engine-map.json, mit der App-Hülle des Service Workers). Ergebnis: { layers, quelle }.
   var STATUS = { fertig: 'fertig', vorschau: 'Vorschau', geplant: 'geplant' };
+  var ENGINE_AETHER_KEY = 'aether.engineMapAether'; // { at: ISO-Zeit, schichten } – zuletzt aus aether geladen, kein Token
 
   // engine-map.json direkt aus der App-Hülle des Service Workers (sw.js), null wenn sie dort nicht liegt.
   async function engineMapFromShell() {
@@ -4232,42 +4237,110 @@
     } catch (e) { return null; }
   }
 
-  async function fetchEngineMap(force) {
-    return cached('engine', PROJECT_TTL, force, async function () {
-      var res = isOffline() ? await engineMapFromShell() : null;
-      if (!res) {
-        var ctrl = new AbortController();
-        var timer = setTimeout(function () { ctrl.abort(); }, Math.max(1, projTimeoutMs - 500));
-        try {
-          res = await fetch('engine-map.json', { cache: 'no-cache', credentials: 'same-origin', signal: ctrl.signal });
-        } catch (e) {
-          // Kein Netz oder keine Antwort: Stand aus der App-Hülle nehmen, falls vorhanden.
-          res = await engineMapFromShell();
-          if (!res) throw new AppError('network', 'engine-map.json nicht erreichbar.', 'Keine Verbindung. Prüfe die Internetverbindung.');
-        } finally {
-          clearTimeout(timer);
-        }
-      }
-      if (!res.ok) throw new AppError('noenginemap', 'engine-map.json fehlt.', 'Die Datei engine-map.json wurde nicht gefunden (HTTP ' + res.status + ').');
-      var data;
-      try { data = JSON.parse(await res.text()); } catch (e) {
-        throw new AppError('badenginemap', 'engine-map.json ist kaputt.', 'Die Datei enthält kein gültiges JSON.');
-      }
-      var layers = data && Array.isArray(data.schichten) ? data.schichten : null;
-      if (!layers) throw new AppError('badenginemap', 'engine-map.json ist kaputt.', 'Erwartet wird ein Objekt mit einer Liste „schichten“.');
-      return layers.filter(function (l) { return l && typeof l === 'object'; }).map(function (l) {
-        return {
-          name: String(l.name || '(ohne Namen)'),
-          blocks: (Array.isArray(l.bausteine) ? l.bausteine : []).filter(function (b) { return b && typeof b === 'object' && b.name; }).map(function (b) {
-            var st = String(b.status || '').trim().toLowerCase();
-            return { name: String(b.name), detail: b.detail ? String(b.detail) : '', group: b.gruppe ? String(b.gruppe) : '', status: STATUS[st] ? st : 'unbekannt' };
-          })
-        };
-      });
+  // Strenge Prüfung der Datei aus aether (Felder wie in der eigenen Kopie, nichts umbenannt): Objekt mit
+  // nicht leerer Liste „schichten“; jede Schicht mit Namen und Liste „bausteine“; jeder Baustein mit Namen.
+  function engineMapGueltig(data) {
+    if (!data || typeof data !== 'object' || Array.isArray(data)) return false;
+    if (!Array.isArray(data.schichten) || !data.schichten.length) return false;
+    return data.schichten.every(function (l) {
+      return l && typeof l === 'object' && typeof l.name === 'string' && l.name.trim() && Array.isArray(l.bausteine) &&
+        l.bausteine.every(function (b) { return b && typeof b === 'object' && typeof b.name === 'string' && b.name.trim(); });
     });
   }
 
-  function renderEngineMap(box, layers) {
+  function engineLayers(data) {
+    return data.schichten.filter(function (l) { return l && typeof l === 'object'; }).map(function (l) {
+      return {
+        name: String(l.name || '(ohne Namen)'),
+        blocks: (Array.isArray(l.bausteine) ? l.bausteine : []).filter(function (b) { return b && typeof b === 'object' && b.name; }).map(function (b) {
+          var st = String(b.status || '').trim().toLowerCase();
+          return { name: String(b.name), detail: b.detail ? String(b.detail) : '', group: b.gruppe ? String(b.gruppe) : '', status: STATUS[st] ? st : 'unbekannt' };
+        })
+      };
+    });
+  }
+
+  function readEngineAether() {
+    var v = readJson(ENGINE_AETHER_KEY, null);
+    if (!v || typeof v.at !== 'string' || isNaN(new Date(v.at).getTime()) || !engineMapGueltig(v)) return null;
+    return v;
+  }
+
+  // engine-map.json aus aether main. → Daten oder Kurzgrund des Rückfalls ('kein Lesezugang' | 'nicht erreichbar' |
+  // 'Datei fehlt' | 'Datei ungültig'). Eigenes Zeitlimit (halbes Projekt-Zeitlimit), damit der Rückfall noch
+  // innerhalb des Zeitlimits von cached() Platz hat.
+  async function engineMapFromAether() {
+    if (!token) return { grund: 'kein Lesezugang' };
+    if (isOffline()) return { grund: 'nicht erreichbar' };
+    var ctrl = new AbortController();
+    var timer = setTimeout(function () { ctrl.abort(); }, Math.max(1, Math.floor(projTimeoutMs / 2)));
+    var text;
+    try {
+      var res = await api(REPO_PATH + '/contents/engine-map.json?ref=' + MAIN, {
+        accept: 'application/vnd.github.raw+json',
+        perm: 'Contents: Read-only',
+        signal: ctrl.signal
+      });
+      text = await res.text();
+      var ct = (res.headers.get('content-type') || '').toLowerCase();
+      if (ct.indexOf('application/json') === 0) {
+        // Falls GitHub doch JSON mit Base64 liefert (wie bei ROADMAP.md).
+        try { var j = JSON.parse(text); if (j && typeof j.content === 'string' && j.encoding === 'base64') text = new TextDecoder('utf-8').decode(decodeBase64(j.content)); } catch (e) { /* als Text nehmen */ }
+      }
+    } catch (e) {
+      if (e && e.kind === 'notfound') return { grund: 'Datei fehlt' };
+      if (e && (e.kind === 'auth' || e.kind === 'forbidden')) return { grund: 'kein Lesezugang' };
+      return { grund: 'nicht erreichbar' };
+    } finally {
+      clearTimeout(timer);
+    }
+    var data;
+    try { data = JSON.parse(text); } catch (e) { return { grund: 'Datei ungültig' }; }
+    if (!engineMapGueltig(data)) return { grund: 'Datei ungültig' };
+    return { data: data };
+  }
+
+  // Eigene Kopie im Dashboard (wie bisher: online frisch vom eigenen Ursprung, sonst aus der App-Hülle).
+  async function engineMapLocal() {
+    var res = isOffline() ? await engineMapFromShell() : null;
+    if (!res) {
+      var ctrl = new AbortController();
+      var timer = setTimeout(function () { ctrl.abort(); }, Math.max(1, Math.floor(projTimeoutMs * 0.4)));
+      try {
+        res = await fetch('engine-map.json', { cache: 'no-cache', credentials: 'same-origin', signal: ctrl.signal });
+      } catch (e) {
+        // Kein Netz oder keine Antwort: Stand aus der App-Hülle nehmen, falls vorhanden.
+        res = await engineMapFromShell();
+        if (!res) throw new AppError('network', 'engine-map.json nicht erreichbar.', 'Keine Verbindung. Prüfe die Internetverbindung.');
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+    if (!res.ok) throw new AppError('noenginemap', 'engine-map.json fehlt.', 'Die Datei engine-map.json wurde nicht gefunden (HTTP ' + res.status + ').');
+    var data;
+    try { data = JSON.parse(await res.text()); } catch (e) {
+      throw new AppError('badenginemap', 'engine-map.json ist kaputt.', 'Die Datei enthält kein gültiges JSON.');
+    }
+    if (!data || !Array.isArray(data.schichten)) throw new AppError('badenginemap', 'engine-map.json ist kaputt.', 'Erwartet wird ein Objekt mit einer Liste „schichten“.');
+    return data;
+  }
+
+  async function fetchEngineMap(force) {
+    return cached('engine', PROJECT_TTL, force, async function () {
+      var a = await engineMapFromAether();
+      if (a.data) {
+        writeJson(ENGINE_AETHER_KEY, { at: new Date().toISOString(), schichten: a.data.schichten });
+        return { layers: engineLayers(a.data), quelle: { art: 'aether' } };
+      }
+      var alt = readEngineAether();
+      if (alt) return { layers: engineLayers(alt), quelle: { art: 'zwischengespeichert', at: alt.at, grund: a.grund } };
+      var eigen = await engineMapLocal();
+      return { layers: engineLayers(eigen), quelle: { art: 'kopie', grund: a.grund } };
+    });
+  }
+
+  function renderEngineMap(box, em) {
+    var layers = em.layers;
     box.textContent = '';
     var counts = { fertig: 0, vorschau: 0, geplant: 0, unbekannt: 0 };
     layers.forEach(function (l) { l.blocks.forEach(function (b) { counts[b.status]++; }); });
@@ -4408,9 +4481,9 @@
     var shown = !!box.querySelector('.chip');
     $('projGrid').hidden = !shown;
     if (!shown) box.textContent = '';
-    return fetchEngineMap(false).then(function (layers) {
+    return fetchEngineMap(false).then(function (em) {
       if (gen !== projGen) return;
-      renderEngineMap(box, layers);
+      renderEngineMap(box, em);
       $('projGrid').hidden = false;
     }, function () {
       if (gen !== projGen) return;

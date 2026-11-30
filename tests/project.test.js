@@ -413,6 +413,7 @@ const ERWARTETE_PROJEKT_ANFRAGEN = [
   `/repos/konstantin9ezm/aether/contents/.github/workflows/build.yml?ref=${CI_SHA}`,
   `/repos/konstantin9ezm/aether/contents/ROADMAP.md?ref=main`,
   `/repos/konstantin9ezm/aether/contents/builds/aaaaaaa?ref=web-build`,
+  `/repos/konstantin9ezm/aether/contents/engine-map.json?ref=main`, // seit „Engine-Karte aus aether“ (wie ROADMAP.md)
   `/repos/konstantin9ezm/aether/contents/freigabe.json?ref=web-build`, // seit „Playtester-Updates sammeln“ (Spielansicht beim Start)
   `/repos/konstantin9ezm/aether/contents/index.json?ref=web-build`,
   `/repos/konstantin9ezm/aether/pulls?state=closed&base=main&sort=updated&direction=desc&per_page=50`
@@ -584,9 +585,10 @@ test('Kurzer Cache: erneutes Öffnen ohne neue Anfragen, Aktualisieren lädt neu
   // index.json + Dateiliste des neuesten Builds (Spielansicht, beim Start) + die vier Teile der Projektansicht
   // + 3 für die CI-Laufzeit (abgeschlossene Läufe, Jobs des letzten Laufs, build.yml an dessen Commit)
   // + 1 für die gemergten PRs des Dashboard-Repos (Zeitleiste) + 1 für freigabe.json (seit „Playtester-Updates sammeln“)
+  // + 1 für engine-map.json aus aether (seit „Engine-Karte aus aether“)
   await waitCiTime(page);
   const first = mock.requests.length;
-  assert.ok(first >= 11 && first <= 12, `Anfragen beim ersten Laden: ${first}`);
+  assert.ok(first >= 12 && first <= 13, `Anfragen beim ersten Laden: ${first}`);
   await page.click('#tabPlay');
   await page.waitForSelector('#buildsView:not([hidden])');
   const afterPlay = mock.requests.length;
@@ -596,7 +598,7 @@ test('Kurzer Cache: erneutes Öffnen ohne neue Anfragen, Aktualisieren lädt neu
   await page.click('#projReload');
   await page.waitForFunction(() => !document.getElementById('projReload').disabled);
   const reload = mock.requests.slice(afterPlay).map((r) => r.path);
-  assert.ok(reload.includes(`${BASE}/commits`) && reload.includes(`${BASE}/contents/ROADMAP.md`) && reload.some((p) => p.endsWith('/runs')), 'Aktualisieren lädt neu');
+  assert.ok(reload.includes(`${BASE}/commits`) && reload.includes(`${BASE}/contents/ROADMAP.md`) && reload.includes(`${BASE}/contents/engine-map.json`) && reload.some((p) => p.endsWith('/runs')), 'Aktualisieren lädt neu');
   assert.ok(reload.includes(`${DASH_BASE}/pulls`), 'Aktualisieren lädt auch die Dashboard-PRs neu');
   assert.ok(!reload.includes(`${BASE}/actions/workflows`), 'Workflow-ID bleibt länger im Cache');
   await context.close();
@@ -783,7 +785,7 @@ test('engine-map.json: kaputt, fehlend und mit unbekannten Werten', async () => 
   mock.reset();
   let mapBody = null, mapStatus = 200;
   const { context, page, log } = await newPage(null);
-  await context.route(/\/engine-map\.json(\?|$)/, (r) => r.fulfill({ status: mapStatus, contentType: 'application/json', body: mapBody }));
+  await context.route(/^http:\/\/localhost:\d+\/engine-map\.json(\?|$)/, (r) => r.fulfill({ status: mapStatus, contentType: 'application/json', body: mapBody }));
 
   mapBody = '{ "schichten": [ kaputt';
   await openProject(page);
@@ -1743,11 +1745,11 @@ describe('CI-Laufzeit mit realistischen API-Daten', () => {
     await waitCiTime(page);
     assert.equal(await ciLine(page), `CI: 23,6 min (Re-run, Versuch 2) · ${JOB} › ${STEP} ${BLOCK}`);
     assert.equal(await page.getAttribute('#ciTime .ci-pct', 'data-level'), 'ok', '43 % bleibt grün');
-    // Anfragen der Projektansicht beim ersten Laden (10: Workflows, letzter Lauf, 5 abgeschlossene, Jobs,
-    // build.yml, PRs, Commits, ROADMAP.md, einmalig Jobs des älteren Re-runs #99, PRs des Dashboard-Repos) – ohne die Spielansicht davor.
+    // Anfragen der Projektansicht beim ersten Laden (11: Workflows, letzter Lauf, 5 abgeschlossene, Jobs,
+    // build.yml, PRs, Commits, ROADMAP.md, engine-map.json aus aether, einmalig Jobs des älteren Re-runs #99, PRs des Dashboard-Repos) – ohne die Spielansicht davor.
     // (Spielansicht: index.json, freigabe.json – seit „Playtester-Updates sammeln“ –, Dateiliste des Builds)
     const projReq = mock.requests.filter((r) => !/\/contents\/(index\.json|freigabe\.json|builds\/)/.test(r.path));
-    assert.equal(projReq.length, 10, projReq.map((r) => r.path).join('\n'));
+    assert.equal(projReq.length, 11, projReq.map((r) => r.path).join('\n'));
 
     // Lage jedes Zeichens eines Textes (ohne Leerzeichen) – unabhängig davon, wie das DOM aufgebaut ist.
     const measure = (rootSel, want) => page.evaluate(([rootSel, want]) => {
@@ -2341,6 +2343,7 @@ describe('Zeitleiste lädt Dashboard-PRs nach', () => {
     `${BASE}/actions/workflows?per_page=100`,
     `${BASE}/pulls?state=closed&base=main&sort=updated&direction=desc&per_page=50`,
     `${BASE}/commits?sha=main&per_page=50`,
+    `${BASE}/contents/engine-map.json?ref=main`, // seit „Engine-Karte aus aether“
     `${DASH_BASE}/pulls?state=closed&base=main&sort=updated&direction=desc&per_page=50`,
     `${BASE}/contents/ROADMAP.md?ref=main`,
     `${BASE}/actions/workflows/42/runs?branch=main&per_page=1&exclude_pull_requests=true`,
