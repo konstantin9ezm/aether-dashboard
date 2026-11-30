@@ -545,13 +545,24 @@ Vier Teile, jeder lädt und meldet Fehler für sich (fällt einer aus, funktioni
    Tolerant: Punkte vor dem ersten Abschnitt landen unter „Ohne Abschnitt“, unbekannte Abschnitte werden normal
    angezeigt, nicht erkannte Zeilen (Freitext, Tabellen, `###`, Listen ohne Kästchen …) werden übersprungen und gezählt.
    Der Inhalt wird nur als Text eingesetzt, nie als HTML.
-4. **Engine-Karte** – aus `engine-map.json` in diesem Repo, Schichten von oben nach unten.
+4. **Engine-Karte** – aus `engine-map.json` in aether (Wurzel, Branch `main`, neben `ROADMAP.md`), Schichten von oben
+   nach unten. Gelesen wie `ROADMAP.md`: gleiches Token (nur Lesen), gleiche Hilfsfunktion, gleiches Zeitlimit und
+   60-s-Cache. Die Datei wird vor der Nutzung geprüft (gültiges JSON, Liste `schichten`, je Schicht `name` und
+   `bausteine`, je Baustein `name`). Rückfall: zuerst die zuletzt aus aether geladene Fassung (Offline-Speicher der
+   App, `localStorage` „aether.engineMapAether“, ohne Token), sonst die Kopie `engine-map.json` in diesem Repo
+   (eigener Ursprung bzw. App-Hülle). Eine Zeile unter der Karte nennt die Quelle: „Quelle: aether main“,
+   „Quelle: zwischengespeichert (<Zeitpunkt>)“ oder „Quelle: Dashboard-Kopie (Rückfall) – <Grund>“ (kein Lesezugang,
+   nicht erreichbar, Datei fehlt, Datei ungültig).
 
 API-Antworten werden 60 Sekunden im Speicher gehalten (die Workflow-ID 30 Minuten), „Aktualisieren“ lädt sofort neu.
 Fehlermeldungen gibt es für: kein Token, Token abgelehnt, fehlende Berechtigung (mit Name der nötigen Berechtigung),
 Rate-Limit (mit Uhrzeit), keine Verbindung, fehlende `ROADMAP.md`, fehlenden Workflow und kaputte `engine-map.json`.
 
 ### `engine-map.json` bearbeiten
+
+**Die Engine-Karte wird in aether gepflegt** (`engine-map.json` im Wurzelverzeichnis von aether, seit aether PR #107).
+Die Kopie `engine-map.json` hier im Dashboard ist nur der Rückfall (ohne Lesezugang, ohne Netz, bei fehlender oder
+ungültiger Datei in aether); sie wird gelegentlich an den Stand von aether `main` angeglichen. Format beider Dateien:
 
 ```json
 {
@@ -569,7 +580,7 @@ Rate-Limit (mit Uhrzeit), keine Verbindung, fehlende `ROADMAP.md`, fehlenden Wor
 - Reihenfolge der `schichten` = Reihenfolge von oben nach unten.
 - `status`: `fertig`, `vorschau` oder `geplant` (andere Werte werden als „unbekannt“ angezeigt).
 - `detail` (z. B. Bibliothek) und `gruppe` (Unterzeile innerhalb einer Schicht) sind optional.
-- Felder wie `$hinweis` werden ignoriert. Nach dem Merge auf `main` ist die Änderung live.
+- Felder wie `$hinweis` werden ignoriert. Nach dem Merge auf `main` von aether ist die Änderung live (mit Lesezugang).
 - `tests/project.test.js` prüft die echte Datei: jede Schicht mit Namen und mindestens einem Baustein, jeder Baustein
   mit `name`, `status` nur `fertig`/`vorschau`/`geplant`, kein Name doppelt innerhalb einer Schicht, keine PR-Nummer
   im `detail`.
@@ -1680,7 +1691,7 @@ API-Anfragen je automatischem Neuladen (Limit 5000/h):
 
 | Ansicht | Anfragen | höchstens pro Stunde |
 | --- | --- | --- |
-| Projektansicht | 8 (letzter Lauf, abgeschlossene Läufe, Jobs, `build.yml`, PRs, Commits, Dashboard-PRs, `ROADMAP.md`; Workflow-ID aus dem 30-min-Cache, `engine-map.json` vom eigenen Ursprung) | Intervall: 30 × 8 = 240; mit häufigem Wechsel in die App höchstens 60 × 8 = 480 (Mindestabstand 60 s) |
+| Projektansicht | 9 (letzter Lauf, abgeschlossene Läufe, Jobs, `build.yml`, PRs, Commits, Dashboard-PRs, `ROADMAP.md`, `engine-map.json` aus aether; Workflow-ID aus dem 30-min-Cache) | Intervall: 30 × 9 = 270; mit häufigem Wechsel in die App höchstens 60 × 9 = 540 (Mindestabstand 60 s) |
 | Build-Liste | 1 (`index.json`) | 30, höchstens 60 |
 
 Dazu kommen wie bisher das Nachladen eines laufenden Builds alle 30 s und ggf. das Nachholen älterer CI-Dauern.

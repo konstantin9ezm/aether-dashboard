@@ -509,14 +509,14 @@ for (const deviceName of [null, 'iPad Pro 11', 'iPad Pro 11 landscape', 'iPhone 
       chips: [...l.querySelectorAll('.chip')].map((c) => `${c.querySelector('.cn').textContent}=${c.dataset.status}`)
     })));
     assert.deepEqual(layers.map((l) => l.name), ['Werkzeuge', 'Spiel/Lua', 'Inhalte', 'Engine-Systeme', 'Kern', 'Plattform-Layer/RHI']);
-    assert.deepEqual(layers[0].chips, ['Szene=fertig', 'Objektart-Register=fertig', 'Befehle=fertig', 'Auswahl=fertig', 'Tafeln/Layout=fertig', 'Tastenkürzel=fertig', 'Aether Studio=vorschau']);
+    assert.deepEqual(layers[0].chips, ['Szene=fertig', 'Objektart-Register=fertig', 'Befehle=fertig', 'Auswahl=fertig', 'Tafeln/Layout=fertig', 'Tastenkürzel=fertig', 'Kamera-Steuerung (editor::ViewNav)=vorschau', 'Leisten-Baustein (editor::panelkit)=vorschau', 'Aether Studio=vorschau']);
     assert.deepEqual(layers[1].chips, ['Lua-Skripting=geplant']);
     assert.deepEqual(layers[2].chips, ['Inhalts-Kern=fertig', 'Asteroiden-Generator=fertig', 'Seed-System=fertig', 'Welt-Formate=vorschau', 'Karten-Baustein=fertig', 'Planeten=vorschau', 'Prüfwerkzeug=fertig']);
     assert.deepEqual(layers[3].chips, ['Flugmodell=vorschau', 'Physik=geplant', 'ECS=geplant', 'Audio=geplant', 'UI=fertig', 'Debug-UI=fertig', 'Profiler=fertig', 'Asset-System=geplant', 'Detailstufen=fertig']);
     assert.deepEqual(layers[4].chips, ['Log=fertig', 'Mathe=fertig', 'Spielschleife=fertig', 'Frame-Zeiten=fertig', 'Bestimmte Rechnung=fertig', 'Kamera-Rechnung=fertig', 'Sichtregel C=fertig', 'Gesten=fertig', 'Texttabelle=fertig', 'Foto-Funktion=fertig', 'Daten-Schnittstelle=fertig', 'Projekt-Speicher=fertig']);
     assert.deepEqual(layers[5].chips, ['SDL3-Backend=fertig', 'NULL-Backend=fertig', 'Web/Emscripten=fertig', 'Einstellungen/Speicher=fertig', 'Tastatur=fertig', 'OpenGL ES 3.0 / WebGL 2=vorschau', 'WebGPU=geplant', 'Vulkan-RHI=geplant']);
-    assert.match(await text(page, '#engineBody'), /Objektbaum aus Dateien · fertig.*Schema, Prüfung, Griffe · fertig.*Rückgängig\/Wiederholen · fertig.*je Modul · fertig.*layout v1, ImGui-Hülle, Glas-Tafeln · fertig.*einstellbar, je Gerät gespeichert · fertig.*Windows \+ Web; Asteroiden, Felder, Szene \(Kamera, Foto\), Screens · Vorschau.*Formate, Prüfziffer, Paletten · fertig.*Stil B, Rezepte · fertig.*Asteroid-Code v01; Feld-Code, Generator v1 eingefroren · fertig.*System, Region, Area; Prüfregeln · Vorschau.*Spiel und Studio · fertig.*Code V01, Erzeuger v1, nicht eingefroren · Vorschau.*aether_data_check, im CI · fertig.*Regler, Basiswerte v1 · Vorschau.*Jolt · geplant.*EnTT.*miniaudio.*RmlUi, Spielmenüs · fertig.*Dear ImGui · fertig.*Tracy.*Katalog, Streaming · geplant.*LOD, Regeln H\/E\/D\/S · fertig.*double-Positionen · fertig.*60 Hz.*Messung, 1-s-Fenster · fertig.*AetherHash, bitgleich · fertig.*Kreisen, freier Flug, Foto-Kamera, orthografisch · fertig.*Leitformat 16:9, Spiel und Studio · fertig.*Finger, Antippen, Zwei-Finger · fertig.*Sprachen de\/en · fertig.*PNG\/JPEG, Kachel-Aufnahme großer Fotos · fertig.*eingebettete Tabelle · fertig.*Ordner, Browser \(IndexedDB\) · fertig.*Speichern mit Ergebnis · fertig.*physische Tasten, Tastensperren · fertig.*Ferndurchgang, Teilrechteck, Kacheln, orthografisch, Glätten · Vorschau/);
-    assert.match(await text(page, '#engineLegend'), /fertig: 32.*Vorschau: 5.*geplant: 7/);
+    assert.match(await text(page, '#engineBody'), /Objektbaum aus Dateien · fertig.*Schema, Prüfung, Griffe · fertig.*Rückgängig\/Wiederholen · fertig.*je Modul · fertig.*layout v1, ImGui-Hülle, Glas-Tafeln · fertig.*einstellbar, je Gerät gespeichert · fertig.*Ziel\/Frei, WASD Schieben \| Drehen, alle 3D-Reiter · Vorschau.*Stapeln, Mindestbreite, Ausblenden; layout v1 · Vorschau.*Windows \+ Web; Asteroiden, Felder, Planeten, Szene \(Kamera, Foto\), Screens · Vorschau.*Formate, Prüfziffer, Paletten · fertig.*Stil B, Rezepte · fertig.*Asteroid-Code v01; Feld-Code, Generator v1 eingefroren · fertig.*System, Region, Area; Prüfregeln · Vorschau.*Spiel und Studio · fertig.*Code V01, Erzeuger v1, nicht eingefroren · Vorschau.*aether_data_check, im CI · fertig.*Regler, Basiswerte v1 · Vorschau.*Jolt · geplant.*EnTT.*miniaudio.*RmlUi, Spielmenüs · fertig.*Dear ImGui · fertig.*Tracy.*Katalog, Streaming · geplant.*LOD, Regeln H\/E\/D\/S · fertig.*double-Positionen · fertig.*60 Hz.*Messung, 1-s-Fenster · fertig.*AetherHash, bitgleich · fertig.*Kreisen, freier Flug, Foto-Kamera, orthografisch · fertig.*Leitformat 16:9, Spiel und Studio · fertig.*Finger, Antippen, Zwei-Finger · fertig.*Sprachen de\/en · fertig.*PNG\/JPEG, Kachel-Aufnahme großer Fotos · fertig.*eingebettete Tabelle · fertig.*Ordner, Browser \(IndexedDB\) · fertig.*Speichern mit Ergebnis · fertig.*physische Tasten, Tastensperren · fertig.*Ferndurchgang, Teilrechteck, Kacheln, orthografisch, Glätten · Vorschau/);
+    assert.match(await text(page, '#engineLegend'), /fertig: 32.*Vorschau: 8.*geplant: 7/);
     assert.deepEqual(await page.$$eval('#engineBody .em-layer', (ls) => [...ls[0].querySelectorAll('.glabel')].map((x) => x.textContent)), ['Editor-Kern', 'Studio']);
     assert.deepEqual(await page.$$eval('#engineBody .em-layer:last-child .glabel', (g) => g.map((x) => x.textContent)), ['Plattform', 'Renderer']);
 
@@ -717,7 +717,7 @@ test('Fehlerfälle: Token fehlt, keine Rechte, Rate-Limit, offline, Token abgele
     assert.equal(await page.getAttribute(`#${id} .msg`, 'data-kind'), 'notoken');
   }
   assert.equal(mock.requests.length, 0, 'ohne Token keine API-Aufrufe');
-  assert.equal((await page.$$('#engineBody .chip')).length, 44, 'Engine-Karte kommt ohne Token aus');
+  assert.equal((await page.$$('#engineBody .chip')).length, 47, 'Engine-Karte kommt ohne Token aus');
   await page.click('#ciBody button:has-text("Token eingeben")');
   await page.waitForSelector('#tokenView:not([hidden])');
   await page.fill('#tokenInput', TOKEN);
@@ -755,7 +755,7 @@ test('Fehlerfälle: Token fehlt, keine Rechte, Rate-Limit, offline, Token abgele
   for (const id of ['ciBody', 'timelineBody', 'roadmapBody']) {
     assert.match(await text(page, `#${id} .msg`), /Rate-Limit erreicht.*Wieder möglich ab \d\d:\d\d Uhr/);
   }
-  assert.equal((await page.$$('#engineBody .chip')).length, 44);
+  assert.equal((await page.$$('#engineBody .chip')).length, 47);
 
   // Offline
   mock.mode = 'offline';
@@ -963,11 +963,11 @@ test('engine-map.json ist gültig und wird mit veröffentlicht', () => {
   assert.match(wf, /cp [^\n]*engine-map\.json/, 'engine-map.json wird nach _site kopiert');
 });
 
-test('Engine-Karte: Baustein „UI“ zeigt „RmlUi, Spielmenüs“ (fertig), Legende 32 · 5 · 7', async () => {
+test('Engine-Karte: Baustein „UI“ zeigt „RmlUi, Spielmenüs“ (fertig), Legende 32 · 8 · 7', async () => {
   const map = JSON.parse(fs.readFileSync(path.join(ROOT, 'engine-map.json'), 'utf8'));
   const ui = map.schichten.flatMap((l) => l.bausteine).filter((b) => b.name === 'UI');
   assert.deepEqual(ui, [{ name: 'UI', detail: 'RmlUi, Spielmenüs', status: 'fertig' }]);
-  assert.equal(map.schichten.flatMap((l) => l.bausteine).length, 44, '44 Bausteine');
+  assert.equal(map.schichten.flatMap((l) => l.bausteine).length, 47, '47 Bausteine');
   mock.reset();
   const { context, page } = await newPage(null);
   await openProject(page);
@@ -975,7 +975,7 @@ test('Engine-Karte: Baustein „UI“ zeigt „RmlUi, Spielmenüs“ (fertig), L
     .map((c) => ({ status: c.dataset.status, text: c.textContent.replace(/\s+/g, ' ').trim() })));
   assert.deepEqual(chip, [{ status: 'fertig', text: 'UIRmlUi, Spielmenüs · fertig' }]);
   assert.doesNotMatch(await text(page, '#engineBody'), /HUD-Tempo|Umzug läuft/, 'alte Texte sind weg');
-  assert.match(await text(page, '#engineLegend'), /fertig: 32.*Vorschau: 5.*geplant: 7/);
+  assert.match(await text(page, '#engineLegend'), /fertig: 32.*Vorschau: 8.*geplant: 7/);
   await context.close();
 });
 
