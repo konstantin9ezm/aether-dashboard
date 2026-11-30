@@ -10,7 +10,9 @@
         { "gruppe": "Editor-Kern", "name": "Auswahl", "detail": "je Modul", "status": "fertig" },
         { "gruppe": "Editor-Kern", "name": "Tafeln/Layout", "detail": "layout v1, ImGui-Hülle, Glas-Tafeln", "status": "fertig" },
         { "gruppe": "Editor-Kern", "name": "Tastenkürzel", "detail": "einstellbar, je Gerät gespeichert", "status": "fertig" },
-        { "gruppe": "Studio", "name": "Aether Studio", "detail": "Windows + Web; Asteroiden, Felder, Szene (Kamera, Foto), Screens", "status": "vorschau" }
+        { "gruppe": "Editor-Kern", "name": "Kamera-Steuerung (editor::ViewNav)", "detail": "Ziel/Frei, WASD Schieben | Drehen, alle 3D-Reiter", "status": "vorschau" },
+        { "gruppe": "Editor-Kern", "name": "Leisten-Baustein (editor::panelkit)", "detail": "Stapeln, Mindestbreite, Ausblenden; layout v1", "status": "vorschau" },
+        { "gruppe": "Studio", "name": "Aether Studio", "detail": "Windows + Web; Asteroiden, Felder, Planeten, Szene (Kamera, Foto), Screens", "status": "vorschau" }
       ]
     },
     {

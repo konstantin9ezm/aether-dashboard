@@ -413,6 +413,7 @@ const ERWARTETE_PROJEKT_ANFRAGEN = [
   `/repos/konstantin9ezm/aether/contents/.github/workflows/build.yml?ref=${CI_SHA}`,
   `/repos/konstantin9ezm/aether/contents/ROADMAP.md?ref=main`,
   `/repos/konstantin9ezm/aether/contents/builds/aaaaaaa?ref=web-build`,
+  `/repos/konstantin9ezm/aether/contents/engine-map.json?ref=main`, // seit „Engine-Karte aus aether“ (wie ROADMAP.md)
   `/repos/konstantin9ezm/aether/contents/freigabe.json?ref=web-build`, // seit „Playtester-Updates sammeln“ (Spielansicht beim Start)
   `/repos/konstantin9ezm/aether/contents/index.json?ref=web-build`,
   `/repos/konstantin9ezm/aether/pulls?state=closed&base=main&sort=updated&direction=desc&per_page=50`
@@ -508,16 +509,16 @@ for (const deviceName of [null, 'iPad Pro 11', 'iPad Pro 11 landscape', 'iPhone 
       chips: [...l.querySelectorAll('.chip')].map((c) => `${c.querySelector('.cn').textContent}=${c.dataset.status}`)
     })));
     assert.deepEqual(layers.map((l) => l.name), ['Werkzeuge', 'Spiel/Lua', 'Inhalte', 'Engine-Systeme', 'Kern', 'Plattform-Layer/RHI']);
-    assert.deepEqual(layers[0].chips, ['Szene=fertig', 'Objektart-Register=fertig', 'Befehle=fertig', 'Auswahl=fertig', 'Tafeln/Layout=fertig', 'Tastenkürzel=fertig', 'Aether Studio=vorschau']);
+    assert.deepEqual(layers[0].chips, ['Szene=fertig', 'Objektart-Register=fertig', 'Befehle=fertig', 'Auswahl=fertig', 'Tafeln/Layout=fertig', 'Tastenkürzel=fertig', 'Kamera-Steuerung (editor::ViewNav)=vorschau', 'Leisten-Baustein (editor::panelkit)=vorschau', 'Aether Studio=vorschau']);
     assert.deepEqual(layers[1].chips, ['Lua-Skripting=geplant']);
     assert.deepEqual(layers[2].chips, ['Inhalts-Kern=fertig', 'Asteroiden-Generator=fertig', 'Seed-System=fertig', 'Welt-Formate=vorschau', 'Karten-Baustein=fertig', 'Planeten=vorschau', 'Prüfwerkzeug=fertig']);
     assert.deepEqual(layers[3].chips, ['Flugmodell=vorschau', 'Physik=geplant', 'ECS=geplant', 'Audio=geplant', 'UI=fertig', 'Debug-UI=fertig', 'Profiler=fertig', 'Asset-System=geplant', 'Detailstufen=fertig']);
     assert.deepEqual(layers[4].chips, ['Log=fertig', 'Mathe=fertig', 'Spielschleife=fertig', 'Frame-Zeiten=fertig', 'Bestimmte Rechnung=fertig', 'Kamera-Rechnung=fertig', 'Sichtregel C=fertig', 'Gesten=fertig', 'Texttabelle=fertig', 'Foto-Funktion=fertig', 'Daten-Schnittstelle=fertig', 'Projekt-Speicher=fertig']);
     assert.deepEqual(layers[5].chips, ['SDL3-Backend=fertig', 'NULL-Backend=fertig', 'Web/Emscripten=fertig', 'Einstellungen/Speicher=fertig', 'Tastatur=fertig', 'OpenGL ES 3.0 / WebGL 2=vorschau', 'WebGPU=geplant', 'Vulkan-RHI=geplant']);
-    assert.match(await text(page, '#engineBody'), /Objektbaum aus Dateien · fertig.*Schema, Prüfung, Griffe · fertig.*Rückgängig\/Wiederholen · fertig.*je Modul · fertig.*layout v1, ImGui-Hülle, Glas-Tafeln · fertig.*einstellbar, je Gerät gespeichert · fertig.*Windows \+ Web; Asteroiden, Felder, Szene \(Kamera, Foto\), Screens · Vorschau.*Formate, Prüfziffer, Paletten · fertig.*Stil B, Rezepte · fertig.*Asteroid-Code v01; Feld-Code, Generator v1 eingefroren · fertig.*System, Region, Area; Prüfregeln · Vorschau.*Spiel und Studio · fertig.*Code V01, Erzeuger v1, nicht eingefroren · Vorschau.*aether_data_check, im CI · fertig.*Regler, Basiswerte v1 · Vorschau.*Jolt · geplant.*EnTT.*miniaudio.*RmlUi, Spielmenüs · fertig.*Dear ImGui · fertig.*Tracy.*Katalog, Streaming · geplant.*LOD, Regeln H\/E\/D\/S · fertig.*double-Positionen · fertig.*60 Hz.*Messung, 1-s-Fenster · fertig.*AetherHash, bitgleich · fertig.*Kreisen, freier Flug, Foto-Kamera, orthografisch · fertig.*Leitformat 16:9, Spiel und Studio · fertig.*Finger, Antippen, Zwei-Finger · fertig.*Sprachen de\/en · fertig.*PNG\/JPEG, Kachel-Aufnahme großer Fotos · fertig.*eingebettete Tabelle · fertig.*Ordner, Browser \(IndexedDB\) · fertig.*Speichern mit Ergebnis · fertig.*physische Tasten, Tastensperren · fertig.*Ferndurchgang, Teilrechteck, Kacheln, orthografisch, Glätten · Vorschau/);
-    assert.match(await text(page, '#engineLegend'), /fertig: 32.*Vorschau: 5.*geplant: 7/);
+    assert.match(await text(page, '#engineBody'), /Objektbaum aus Dateien · fertig.*Schema, Prüfung, Griffe · fertig.*Rückgängig\/Wiederholen · fertig.*je Modul · fertig.*layout v1, ImGui-Hülle, Glas-Tafeln · fertig.*einstellbar, je Gerät gespeichert · fertig.*Ziel\/Frei, WASD Schieben \| Drehen, alle 3D-Reiter · Vorschau.*Stapeln, Mindestbreite, Ausblenden; layout v1 · Vorschau.*Windows \+ Web; Asteroiden, Felder, Planeten, Szene \(Kamera, Foto\), Screens · Vorschau.*Formate, Prüfziffer, Paletten · fertig.*Stil B, Rezepte · fertig.*Asteroid-Code v01; Feld-Code, Generator v1 eingefroren · fertig.*System, Region, Area; Prüfregeln · Vorschau.*Spiel und Studio · fertig.*Code V01, Erzeuger v1, nicht eingefroren · Vorschau.*aether_data_check, im CI · fertig.*Regler, Basiswerte v1 · Vorschau.*Jolt · geplant.*EnTT.*miniaudio.*RmlUi, Spielmenüs · fertig.*Dear ImGui · fertig.*Tracy.*Katalog, Streaming · geplant.*LOD, Regeln H\/E\/D\/S · fertig.*double-Positionen · fertig.*60 Hz.*Messung, 1-s-Fenster · fertig.*AetherHash, bitgleich · fertig.*Kreisen, freier Flug, Foto-Kamera, orthografisch · fertig.*Leitformat 16:9, Spiel und Studio · fertig.*Finger, Antippen, Zwei-Finger · fertig.*Sprachen de\/en · fertig.*PNG\/JPEG, Kachel-Aufnahme großer Fotos · fertig.*eingebettete Tabelle · fertig.*Ordner, Browser \(IndexedDB\) · fertig.*Speichern mit Ergebnis · fertig.*physische Tasten, Tastensperren · fertig.*Ferndurchgang, Teilrechteck, Kacheln, orthografisch, Glätten · Vorschau/);
+    assert.match(await text(page, '#engineLegend'), /fertig: 32.*Vorschau: 7.*geplant: 7/);
     assert.deepEqual(await page.$$eval('#engineBody .em-layer', (ls) => [...ls[0].querySelectorAll('.glabel')].map((x) => x.textContent)), ['Editor-Kern', 'Studio']);
-    assert.deepEqual(await page.$$eval('#engineBody .em-layer:last-child .glabel', (g) => g.map((x) => x.textContent)), ['Plattform', 'Renderer']);
+    assert.deepEqual(await page.$$eval('#engineBody .em-layer:last-of-type .glabel', (g) => g.map((x) => x.textContent)), ['Plattform', 'Renderer']);
 
     await assertTouchFriendly(page, label);
     await page.screenshot({ path: path.join(OUT, `projekt-${label.replace(/\W+/g, '_')}.png`), fullPage: true });
@@ -584,9 +585,10 @@ test('Kurzer Cache: erneutes Öffnen ohne neue Anfragen, Aktualisieren lädt neu
   // index.json + Dateiliste des neuesten Builds (Spielansicht, beim Start) + die vier Teile der Projektansicht
   // + 3 für die CI-Laufzeit (abgeschlossene Läufe, Jobs des letzten Laufs, build.yml an dessen Commit)
   // + 1 für die gemergten PRs des Dashboard-Repos (Zeitleiste) + 1 für freigabe.json (seit „Playtester-Updates sammeln“)
+  // + 1 für engine-map.json aus aether (seit „Engine-Karte aus aether“)
   await waitCiTime(page);
   const first = mock.requests.length;
-  assert.ok(first >= 11 && first <= 12, `Anfragen beim ersten Laden: ${first}`);
+  assert.ok(first >= 12 && first <= 13, `Anfragen beim ersten Laden: ${first}`);
   await page.click('#tabPlay');
   await page.waitForSelector('#buildsView:not([hidden])');
   const afterPlay = mock.requests.length;
@@ -596,7 +598,7 @@ test('Kurzer Cache: erneutes Öffnen ohne neue Anfragen, Aktualisieren lädt neu
   await page.click('#projReload');
   await page.waitForFunction(() => !document.getElementById('projReload').disabled);
   const reload = mock.requests.slice(afterPlay).map((r) => r.path);
-  assert.ok(reload.includes(`${BASE}/commits`) && reload.includes(`${BASE}/contents/ROADMAP.md`) && reload.some((p) => p.endsWith('/runs')), 'Aktualisieren lädt neu');
+  assert.ok(reload.includes(`${BASE}/commits`) && reload.includes(`${BASE}/contents/ROADMAP.md`) && reload.includes(`${BASE}/contents/engine-map.json`) && reload.some((p) => p.endsWith('/runs')), 'Aktualisieren lädt neu');
   assert.ok(reload.includes(`${DASH_BASE}/pulls`), 'Aktualisieren lädt auch die Dashboard-PRs neu');
   assert.ok(!reload.includes(`${BASE}/actions/workflows`), 'Workflow-ID bleibt länger im Cache');
   await context.close();
@@ -715,7 +717,7 @@ test('Fehlerfälle: Token fehlt, keine Rechte, Rate-Limit, offline, Token abgele
     assert.equal(await page.getAttribute(`#${id} .msg`, 'data-kind'), 'notoken');
   }
   assert.equal(mock.requests.length, 0, 'ohne Token keine API-Aufrufe');
-  assert.equal((await page.$$('#engineBody .chip')).length, 44, 'Engine-Karte kommt ohne Token aus');
+  assert.equal((await page.$$('#engineBody .chip')).length, 46, 'Engine-Karte kommt ohne Token aus');
   await page.click('#ciBody button:has-text("Token eingeben")');
   await page.waitForSelector('#tokenView:not([hidden])');
   await page.fill('#tokenInput', TOKEN);
@@ -753,7 +755,7 @@ test('Fehlerfälle: Token fehlt, keine Rechte, Rate-Limit, offline, Token abgele
   for (const id of ['ciBody', 'timelineBody', 'roadmapBody']) {
     assert.match(await text(page, `#${id} .msg`), /Rate-Limit erreicht.*Wieder möglich ab \d\d:\d\d Uhr/);
   }
-  assert.equal((await page.$$('#engineBody .chip')).length, 44);
+  assert.equal((await page.$$('#engineBody .chip')).length, 46);
 
   // Offline
   mock.mode = 'offline';
@@ -783,7 +785,7 @@ test('engine-map.json: kaputt, fehlend und mit unbekannten Werten', async () => 
   mock.reset();
   let mapBody = null, mapStatus = 200;
   const { context, page, log } = await newPage(null);
-  await context.route(/\/engine-map\.json(\?|$)/, (r) => r.fulfill({ status: mapStatus, contentType: 'application/json', body: mapBody }));
+  await context.route(/^http:\/\/localhost:\d+\/engine-map\.json(\?|$)/, (r) => r.fulfill({ status: mapStatus, contentType: 'application/json', body: mapBody }));
 
   mapBody = '{ "schichten": [ kaputt';
   await openProject(page);
@@ -810,6 +812,134 @@ test('engine-map.json: kaputt, fehlend und mit unbekannten Werten', async () => 
   await context.close();
 });
 
+// ---------------------------------------------------------------------------
+// Engine-Karte aus aether (engine-map.json in aether main, wie ROADMAP.md) mit Rückfall
+// ---------------------------------------------------------------------------
+describe('Engine-Karte aus aether mit Rückfall auf die Dashboard-Kopie', () => {
+  const AETHER_MAP = { schichten: [
+    { name: 'Aus aether', bausteine: [{ gruppe: 'G', name: 'Nur-in-aether', detail: 'gemockt', status: 'vorschau' }, { name: 'Zweiter', status: 'fertig' }] },
+    { name: 'Unten', bausteine: [{ name: 'Dritter', status: 'geplant' }] }
+  ] };
+  const eigeneAnzahl = () => JSON.parse(fs.readFileSync(path.join(ROOT, 'engine-map.json'), 'utf8')).schichten.flatMap((l) => l.bausteine).length;
+  const API_MAP = /^https:\/\/api\.github\.com\/repos\/konstantin9ezm\/aether\/contents\/engine-map\.json(\?|$)/;
+
+  // Eigene Route nur für engine-map.json aus aether (hat Vorrang vor githubApi). st.antwort: Art der Antwort.
+  async function seite(withToken) {
+    const r = await newPage(null, { withToken });
+    const st = { antwort: 'ok', anfragen: [], wartend: [] };
+    await r.page.addInitScript(() => { window.AETHER_TEST_PROJECT_TIMEOUT_MS = 2000; });
+    await r.context.route(API_MAP, async (route) => {
+      const req = route.request();
+      if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: { ...CORS, 'access-control-allow-methods': 'GET', 'access-control-allow-headers': 'Authorization, Accept' } });
+      const h = await req.allHeaders();
+      st.anfragen.push({ url: req.url(), auth: h.authorization || null, accept: h.accept || '' });
+      const raw = (status, body) => route.fulfill({ status, headers: { ...CORS, ...rate(4990), 'content-type': 'application/vnd.github.raw+json; charset=utf-8' }, body });
+      switch (st.antwort) {
+        case 'ok': return raw(200, JSON.stringify(AETHER_MAP));
+        case 'fehlt': return json(route, 404, { message: 'Not Found' });
+        case 'fehler': return json(route, 500, { message: 'Server Error' });
+        case 'abbruch': return route.abort('connectionreset');
+        case 'verboten': return json(route, 403, { message: 'Resource not accessible by personal access token' });
+        case 'kaputt': return raw(200, '{ "schichten": [ kaputt');
+        case 'form': return raw(200, JSON.stringify({ layers: AETHER_MAP.schichten }));
+        case 'ohneNamen': return raw(200, JSON.stringify({ schichten: [{ name: 'X', bausteine: [{ status: 'fertig' }] }] }));
+        case 'haengt': {
+          await new Promise((go) => st.wartend.push(go));
+          return route.fulfill({ status: 500, body: '' }).catch(() => { /* Seite schon weg */ });
+        }
+      }
+      throw new Error('unbekannte Antwort ' + st.antwort);
+    });
+    return { ...r, st };
+  }
+  async function fertig(page) {
+    await page.waitForSelector('#engineQuelle', { timeout: 10000 });
+    assert.equal(await page.$('#engineBody .loadline'), null, 'kein „Lade …“');
+    return { quelle: await text(page, '#engineQuelle'), art: await page.getAttribute('#engineQuelle', 'data-quelle'),
+      chips: await page.$$eval('#engineBody .chip .cn', (cs) => cs.map((c) => c.textContent)) };
+  }
+  async function neu(page) {
+    await page.click('#projReload');
+    return fertig(page);
+  }
+
+  test('Quelle aether bei gültiger Antwort; danach Fehler → zwischengespeicherte Fassung vor der eigenen Kopie', async () => {
+    mock.reset();
+    const { context, page, log, st } = await seite(true);
+    await openProject(page);
+    let r = await fertig(page);
+    assert.equal(r.quelle, 'Quelle: aether main');
+    assert.equal(r.art, 'aether');
+    assert.deepEqual(r.chips, ['Nur-in-aether', 'Zweiter', 'Dritter'], 'Karte aus aether');
+    assert.match(await text(page, '#engineLegend'), /fertig: 1.*Vorschau: 1.*geplant: 1/);
+    assert.equal(st.anfragen.length, 1);
+    assert.match(st.anfragen[0].url, /contents\/engine-map\.json\?ref=main$/, 'aether main');
+    assert.equal(st.anfragen[0].auth, `Bearer ${TOKEN}`, 'derselbe Lesezugang wie ROADMAP.md');
+    assert.ok(st.anfragen[0].accept.includes('application/vnd.github.raw'), 'roh geladen wie ROADMAP.md');
+    // Aussehen der Karte unverändert: nur eine Zeile dazu, Klasse wie die übrigen Hinweise.
+    assert.equal(await page.$$eval('#engineBody > *', (ns) => ns.filter((x) => x.id === 'engineQuelle').length), 1);
+    assert.equal(await page.getAttribute('#engineQuelle', 'class'), 'note');
+    const gespeichert = await page.evaluate(() => JSON.parse(localStorage.getItem('aether.engineMapAether')));
+    assert.deepEqual(gespeichert.schichten, AETHER_MAP.schichten, 'Fassung aus aether gespeichert');
+    assert.equal(JSON.stringify(gespeichert).includes(TOKEN), false, 'kein Token im Speicher');
+
+    for (const antwort of ['fehler', 'kaputt', 'fehlt']) {
+      st.antwort = antwort;
+      r = await neu(page);
+      assert.match(r.quelle, /^Quelle: zwischengespeichert \(\d\d\.\d\d\.\d{4}, \d\d:\d\d Uhr\)$/, `${antwort}: ${r.quelle}`);
+      assert.equal(r.art, 'zwischengespeichert');
+      assert.deepEqual(r.chips, ['Nur-in-aether', 'Zweiter', 'Dritter'], `${antwort}: zwischengespeicherte Fassung statt eigener Kopie`);
+    }
+    // ROADMAP-Lesen unverändert daneben
+    assert.equal((await page.$$('#roadmapBody .rm-sec')).length, 4);
+    st.antwort = 'ok';
+    r = await neu(page);
+    assert.equal(r.quelle, 'Quelle: aether main');
+    await assertNoLeak(log, page);
+    await context.close();
+  });
+
+  test('Rückfall auf die Dashboard-Kopie: ohne Lesezugang (keine Anfrage), Fehler, Abbruch, Zeitüberschreitung, kein Zugriff, Datei fehlt, ungültig', async () => {
+    const n = eigeneAnzahl();
+    mock.reset();
+    let { context, page, log, st } = await seite(false);
+    await page.goto(baseUrl);
+    await page.waitForSelector('#tokenView:not([hidden])');
+    await page.click('#tabProject');
+    let r = await fertig(page);
+    assert.equal(r.quelle, 'Quelle: Dashboard-Kopie (Rückfall) – kein Lesezugang');
+    assert.equal(r.art, 'kopie');
+    assert.equal(r.chips.length, n, 'eigene Kopie angezeigt');
+    assert.equal(st.anfragen.length, 0, 'ohne Lesezugang keine Anfrage an aether');
+    assert.equal(mock.requests.length, 0);
+    await assertNoLeak(log, page);
+    await context.close();
+
+    mock.reset();
+    ({ context, page, log, st } = await seite(true));
+    st.antwort = 'fehler';
+    await openProject(page);
+    const erwartet = { fehler: 'nicht erreichbar', abbruch: 'nicht erreichbar', haengt: 'nicht erreichbar', verboten: 'kein Lesezugang',
+      fehlt: 'Datei fehlt', kaputt: 'Datei ungültig', form: 'Datei ungültig', ohneNamen: 'Datei ungültig' };
+    let erst = true;
+    for (const [antwort, grund] of Object.entries(erwartet)) {
+      st.antwort = antwort;
+      const t0 = Date.now();
+      r = erst ? await fertig(page) : await neu(page);
+      erst = false;
+      assert.equal(r.quelle, `Quelle: Dashboard-Kopie (Rückfall) – ${grund}`, antwort);
+      assert.equal(r.art, 'kopie', antwort);
+      assert.equal(r.chips.length, n, `${antwort}: eigene Kopie angezeigt`);
+      if (antwort === 'haengt') assert.ok(Date.now() - t0 < 2000, `Zeitüberschreitung innerhalb des Zeitlimits (${Date.now() - t0} ms)`);
+    }
+    assert.equal(await page.evaluate(() => localStorage.getItem('aether.engineMapAether')), null, 'nichts Ungültiges gespeichert');
+    assert.equal(await page.$('#engineBody .msg'), null, 'keine Fehlerkarte');
+    st.wartend.forEach((go) => go());
+    await assertNoLeak(log, page);
+    await context.close();
+  });
+});
+
 test('engine-map.json ist gültig und wird mit veröffentlicht', () => {
   const map = JSON.parse(fs.readFileSync(path.join(ROOT, 'engine-map.json'), 'utf8'));
   assert.ok(Array.isArray(map.schichten) && map.schichten.length > 0, 'Liste „schichten“ mit mindestens einer Schicht');
@@ -833,11 +963,11 @@ test('engine-map.json ist gültig und wird mit veröffentlicht', () => {
   assert.match(wf, /cp [^\n]*engine-map\.json/, 'engine-map.json wird nach _site kopiert');
 });
 
-test('Engine-Karte: Baustein „UI“ zeigt „RmlUi, Spielmenüs“ (fertig), Legende 32 · 5 · 7', async () => {
+test('Engine-Karte: Baustein „UI“ zeigt „RmlUi, Spielmenüs“ (fertig), Legende 32 · 7 · 7', async () => {
   const map = JSON.parse(fs.readFileSync(path.join(ROOT, 'engine-map.json'), 'utf8'));
   const ui = map.schichten.flatMap((l) => l.bausteine).filter((b) => b.name === 'UI');
   assert.deepEqual(ui, [{ name: 'UI', detail: 'RmlUi, Spielmenüs', status: 'fertig' }]);
-  assert.equal(map.schichten.flatMap((l) => l.bausteine).length, 44, '44 Bausteine');
+  assert.equal(map.schichten.flatMap((l) => l.bausteine).length, 46, '46 Bausteine');
   mock.reset();
   const { context, page } = await newPage(null);
   await openProject(page);
@@ -845,7 +975,7 @@ test('Engine-Karte: Baustein „UI“ zeigt „RmlUi, Spielmenüs“ (fertig), L
     .map((c) => ({ status: c.dataset.status, text: c.textContent.replace(/\s+/g, ' ').trim() })));
   assert.deepEqual(chip, [{ status: 'fertig', text: 'UIRmlUi, Spielmenüs · fertig' }]);
   assert.doesNotMatch(await text(page, '#engineBody'), /HUD-Tempo|Umzug läuft/, 'alte Texte sind weg');
-  assert.match(await text(page, '#engineLegend'), /fertig: 32.*Vorschau: 5.*geplant: 7/);
+  assert.match(await text(page, '#engineLegend'), /fertig: 32.*Vorschau: 7.*geplant: 7/);
   await context.close();
 });
 
@@ -1743,11 +1873,11 @@ describe('CI-Laufzeit mit realistischen API-Daten', () => {
     await waitCiTime(page);
     assert.equal(await ciLine(page), `CI: 23,6 min (Re-run, Versuch 2) · ${JOB} › ${STEP} ${BLOCK}`);
     assert.equal(await page.getAttribute('#ciTime .ci-pct', 'data-level'), 'ok', '43 % bleibt grün');
-    // Anfragen der Projektansicht beim ersten Laden (10: Workflows, letzter Lauf, 5 abgeschlossene, Jobs,
-    // build.yml, PRs, Commits, ROADMAP.md, einmalig Jobs des älteren Re-runs #99, PRs des Dashboard-Repos) – ohne die Spielansicht davor.
+    // Anfragen der Projektansicht beim ersten Laden (11: Workflows, letzter Lauf, 5 abgeschlossene, Jobs,
+    // build.yml, PRs, Commits, ROADMAP.md, engine-map.json aus aether, einmalig Jobs des älteren Re-runs #99, PRs des Dashboard-Repos) – ohne die Spielansicht davor.
     // (Spielansicht: index.json, freigabe.json – seit „Playtester-Updates sammeln“ –, Dateiliste des Builds)
     const projReq = mock.requests.filter((r) => !/\/contents\/(index\.json|freigabe\.json|builds\/)/.test(r.path));
-    assert.equal(projReq.length, 10, projReq.map((r) => r.path).join('\n'));
+    assert.equal(projReq.length, 11, projReq.map((r) => r.path).join('\n'));
 
     // Lage jedes Zeichens eines Textes (ohne Leerzeichen) – unabhängig davon, wie das DOM aufgebaut ist.
     const measure = (rootSel, want) => page.evaluate(([rootSel, want]) => {
@@ -2341,6 +2471,7 @@ describe('Zeitleiste lädt Dashboard-PRs nach', () => {
     `${BASE}/actions/workflows?per_page=100`,
     `${BASE}/pulls?state=closed&base=main&sort=updated&direction=desc&per_page=50`,
     `${BASE}/commits?sha=main&per_page=50`,
+    `${BASE}/contents/engine-map.json?ref=main`, // seit „Engine-Karte aus aether“
     `${DASH_BASE}/pulls?state=closed&base=main&sort=updated&direction=desc&per_page=50`,
     `${BASE}/contents/ROADMAP.md?ref=main`,
     `${BASE}/actions/workflows/42/runs?branch=main&per_page=1&exclude_pull_requests=true`,
