@@ -321,7 +321,7 @@ describe('Spiel-Einstellungen', () => {
     assert.equal(attrs.allow, 'gamepad *; fullscreen *; autoplay *');
     const t = await frame.evaluate(() => window.__t);
     // a) settingsAck kündigt die Speicher-Bestätigung an; version und die übrigen Felder unverändert
-    assert.deepEqual(t.host, { version: 1, settings: true, feedback: true, dialogInput: true, settingsAck: true });
+    assert.deepEqual(t.host, { version: 1, settings: true, feedback: true, dialogInput: true, settingsAck: true, settingsMaxKeys: 128 });
     assert.equal(t.host.version, 1);
     assert.equal(t.host.dialogInput, true);
     assert.equal(t.host.settingsAck, true);
@@ -347,7 +347,7 @@ describe('Spiel-Einstellungen', () => {
     await stopGameByX(page);
     frame = await startGame(page);
     assert.deepEqual(await frame.evaluate(() => window.__t.settings), { 'aether.touch.boost': 'true', 'aether.vol': '0.5', 'aether.waechter': '2' });
-    assert.deepEqual(await frame.evaluate(() => window.__t.host), { version: 1, settings: true, feedback: true, dialogInput: true, settingsAck: true }, 'AETHER_HOST mit settingsAck auch beim Neustart');
+    assert.deepEqual(await frame.evaluate(() => window.__t.host), { version: 1, settings: true, feedback: true, dialogInput: true, settingsAck: true, settingsMaxKeys: 128 }, 'AETHER_HOST mit settingsAck auch beim Neustart');
 
     // Auch nach Neuladen der Seite.
     await page.reload();
@@ -407,27 +407,49 @@ describe('Spiel-Einstellungen', () => {
     await context.close();
   });
 
-  test('höchstens 64 Schlüssel', async () => {
+  test('höchstens 128 Schlüssel (vorher 64): der 129. wird abgewiesen', async () => {
     const { context, page } = await newPage(null);
     await page.goto(baseUrl);
-    const frame = await startGame(page);
-    // Wächter zählt mit: 63 weitere + Wächter = 64.
+    let frame = await startGame(page);
+    // Wächter zählt mit: 127 weitere + Wächter = 128.
     await sentinel(page, frame, '0');
-    await frame.evaluate(() => { for (let i = 1; i <= 63; i++) window.parent.postMessage({ type: 'aether:setting', key: 'aether.k' + i, value: String(i) }, '*'); });
+    await frame.evaluate(() => { for (let i = 1; i <= 127; i++) window.parent.postMessage({ type: 'aether:setting', key: 'aether.k' + i, value: String(i) }, '*'); });
     await post(frame, { type: 'aether:setting', key: 'aether.zuviel', value: 'x' });
-    await sentinel(page, frame, 'voll'); // vorhandener Schlüssel: Ändern geht auch bei 64
+    // Der 129. Schlüssel zeigt den Hinweis „Grenze überschritten“ wie bisher (vor dem nächsten erfolgreichen Schreiben,
+    // das ihn durch „Wieder gespeichert“ ersetzt).
+    await page.waitForFunction(() => !document.getElementById('saveHint').hidden && /Grenze überschritten/.test(document.getElementById('shGrund').textContent));
+    assert.match(await page.evaluate(() => document.getElementById('shGrund').textContent), /Grenze überschritten \(höchstens 128 Einstellungen/);
+    await sentinel(page, frame, 'voll'); // vorhandener Schlüssel: Ändern geht auch bei 128
     let obj = await storedObj(page);
-    assert.equal(Object.keys(obj).length, 64);
-    assert.equal(obj['aether.zuviel'], undefined);
-    assert.equal(obj['aether.k63'], '63');
+    assert.equal(Object.keys(obj).length, 128, '128 Schlüssel gespeichert');
+    assert.equal(obj['aether.k64'], '64', 'der 65. Schlüssel (früher die Grenze) ist gespeichert');
+    assert.equal(obj['aether.k127'], '127');
+    assert.equal(obj['aether.zuviel'], undefined, 'der 129. Schlüssel wird nicht gespeichert');
     // Nach Löschen ist wieder Platz.
     await post(frame, { type: 'aether:setting', key: 'aether.k1', value: null });
     await post(frame, { type: 'aether:setting', key: 'aether.neu', value: 'n' });
     await sentinel(page, frame, 'fertig');
     obj = await storedObj(page);
-    assert.equal(Object.keys(obj).length, 64);
+    assert.equal(Object.keys(obj).length, 128);
     assert.equal(obj['aether.neu'], 'n');
     assert.equal(obj['aether.k1'], undefined);
+    // Neustart: alle 128 kommen wieder im Spiel an.
+    await stopGameByX(page);
+    frame = await startGame(page);
+    assert.equal(Object.keys(await frame.evaluate(() => window.__t.settings)).length, 128, '128 Schlüssel in AETHER_HOST_SETTINGS');
+    await context.close();
+  });
+
+  test('beim Lesen höchstens 128 Schlüssel: ein Speicher mit 129 gibt dem Spiel 128', async () => {
+    const viel = {};
+    for (let i = 1; i <= 129; i++) viel['aether.k' + i] = String(i);
+    const { context, page } = await newPage(null, { settings: JSON.stringify(viel) });
+    await page.goto(baseUrl);
+    const frame = await startGame(page);
+    const s = await frame.evaluate(() => window.__t.settings);
+    assert.equal(Object.keys(s).length, 128);
+    assert.equal(s['aether.k128'], '128');
+    assert.equal(s['aether.k129'], undefined);
     await context.close();
   });
 

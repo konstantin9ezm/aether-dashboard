@@ -1814,7 +1814,9 @@
   // Spiel-Einstellungen (stellvertretend für das Spiel gespeichert)
   // ---------------------------------------------------------------------------
   var SETTING_KEY_RE = /^aether\.[A-Za-z0-9_.-]{1,64}$/;
-  var MAX_SETTINGS = 64;
+  // Schlüssel-Grenze 128 (vorher 64); dem Spiel angekündigt als AETHER_HOST.settingsMaxKeys (siehe hostScript, README
+  // „Schlüssel-Grenze ansagen“). Ein Spiel ohne dieses Feld bleibt bei seiner eigenen Grenze (heute 64).
+  var MAX_SETTINGS = 128;
   var MAX_SETTING_LEN = 1024;
   var hasOwn = function (o, k) { return Object.prototype.hasOwnProperty.call(o, k); };
 
@@ -1846,12 +1848,12 @@
   // bleibt alles wie in Version 1 (keine Antwort). Schlägt das Schreiben fehl, zeigt das Dashboard über dem Spiel den
   // Hinweis „Speichern nicht möglich“ und hält die Werte zurück (zurueck); „Erneut versuchen“ bzw. das nächste
   // Schreiben versucht sie noch einmal. Bei Erfolg nach einem Fehler: kurz „Wieder gespeichert“.
-  var MAX_SETTINGS_ITEMS = 64;   // selbst gewählt: höchstens so viele Einträge je Sammel-Nachricht (= Schlüssel-Grenze)
+  var MAX_SETTINGS_ITEMS = MAX_SETTINGS;   // selbst gewählt: höchstens so viele Einträge je Sammel-Nachricht (= Schlüssel-Grenze)
   var ACK_ID_MAX = 64;           // selbst gewählt: id = Text mit 1–64 Zeichen oder ganze Zahl
   var SAVE_OK_MS = 3000;         // „Wieder gespeichert“ verschwindet nach 3 s
   var GRUND_TEXT = {
     voll: 'Speicher des Browsers voll. Änderungen gelten nur bis zum Schließen.',
-    grenze: 'Grenze überschritten (höchstens 64 Einstellungen, je 1024 Zeichen). Änderungen gelten nur bis zum Schließen.',
+    grenze: 'Grenze überschritten (höchstens ' + MAX_SETTINGS + ' Einstellungen, je 1024 Zeichen). Änderungen gelten nur bis zum Schließen.',
     fehler: 'Der Browser hat das Speichern abgelehnt. Änderungen gelten nur bis zum Schließen.'
   };
   var GRUND_KURZ = { voll: 'Speicher voll', grenze: 'Grenze überschritten', fehler: 'Fehler beim Speichern' };
@@ -1863,7 +1865,7 @@
     return (typeof id === 'string' && id.length >= 1 && id.length <= ACK_ID_MAX) || (typeof id === 'number' && Number.isSafeInteger(id));
   }
   // Einträge [{ key, value }] gemeinsam schreiben: alle oder keiner. → { ok, grund, keys }
-  //   grund: 'ungueltig' (Schlüssel/Wert falsch geformt), 'grenze' (Wert > 1024 Zeichen oder > 64 Schlüssel),
+  //   grund: 'ungueltig' (Schlüssel/Wert falsch geformt), 'grenze' (Wert > 1024 Zeichen oder > MAX_SETTINGS Schlüssel),
   //   'voll' / 'fehler' (Schreiben im Browser gescheitert), 'anderes-fenster' (dieses Fenster speichert nicht).
   function schreibeEinstellungen(items) {
     var keys = [];
@@ -2116,9 +2118,10 @@
   // Einzige Stelle, an der AETHER_HOST entsteht: jeder Spielstart (auch Neustart, Build-Wechsel und gespeicherte Builds
   // offline) geht über startGame → buildGameDocument → hostScript. settingsAck: true kündigt an, dass dieses Dashboard
   // aether:setting/aether:settings mit id durch aether:settings-ack beantwortet und aether:settings versteht
-  // (rückwärtskompatibel, version bleibt 1; siehe README „Speichern bestätigen“).
+  // (rückwärtskompatibel, version bleibt 1; siehe README „Speichern bestätigen“). settingsMaxKeys sagt dem Spiel, wie
+  // viele Schlüssel dieses Dashboard annimmt (MAX_SETTINGS); fehlt das Feld, gilt 64 (README „Schlüssel-Grenze ansagen“).
   function hostScript() {
-    return 'window.AETHER_HOST = ' + scriptJson({ version: 1, settings: true, feedback: true, dialogInput: true, settingsAck: true }) + ';\n' +
+    return 'window.AETHER_HOST = ' + scriptJson({ version: 1, settings: true, feedback: true, dialogInput: true, settingsAck: true, settingsMaxKeys: MAX_SETTINGS }) + ';\n' +
       'window.AETHER_HOST_SETTINGS = ' + scriptJson(readGameSettings()) + ';';
   }
 
