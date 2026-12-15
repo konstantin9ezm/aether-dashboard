@@ -204,17 +204,23 @@ describe('Speichern bestätigen', () => {
     assert.match(h.grund, /Grenze überschritten/);
     await page.click('#shClose');
 
-    // Mehr als 64 Schlüssel in einer Sammel-Nachricht (3 vorhanden + 62 neue = 65): keiner.
-    const viele = Array.from({ length: 62 }, (_, i) => ({ key: 'aether.k' + i, value: String(i) }));
+    // Mehr als 128 Schlüssel in einer Sammel-Nachricht (3 vorhanden + 126 neue = 129): keiner.
+    const viele = Array.from({ length: 126 }, (_, i) => ({ key: 'aether.k' + i, value: String(i) }));
     await post(frame, { type: 'aether:settings', id: 'viele', items: viele });
-    assert.equal((await waitAck(frame, 'viele')).grund, 'grenze');
+    assert.deepEqual(await waitAck(frame, 'viele'), { type: 'aether:settings-ack', id: 'viele', ok: false, grund: 'grenze', keys: viele.map((x) => x.key) });
     assert.equal(Object.keys(await storedObj(page)).length, 3);
-    // Genau 64: alle; null löscht in derselben Nachricht.
-    await post(frame, { type: 'aether:settings', id: 'genau', items: viele.slice(0, 61).concat([{ key: 'aether.showFps', value: null }, { key: 'aether.k61', value: 'x' }]) });
+    // Mehr als 128 Einträge in einer Sammel-Nachricht: wie bisher (vorher > 64) „ungueltig“, nichts geschrieben.
+    const zuViele = Array.from({ length: 129 }, (_, i) => ({ key: 'aether.z' + i, value: 'z' }));
+    await post(frame, { type: 'aether:settings', id: 'zuviele', items: zuViele });
+    assert.deepEqual(await waitAck(frame, 'zuviele'), { type: 'aether:settings-ack', id: 'zuviele', ok: false, grund: 'ungueltig', keys: [] });
+    assert.equal(Object.keys(await storedObj(page)).length, 3);
+    // Genau 128 (vorher 64): alle; null löscht in derselben Nachricht (127 Einträge).
+    await post(frame, { type: 'aether:settings', id: 'genau', items: viele.slice(0, 125).concat([{ key: 'aether.showFps', value: null }, { key: 'aether.k125', value: 'x' }]) });
     assert.equal((await waitAck(frame, 'genau')).ok, true);
     const o = await storedObj(page);
-    assert.equal(Object.keys(o).length, 64);
+    assert.equal(Object.keys(o).length, 128);
     assert.equal(o['aether.showFps'], undefined);
+    assert.equal(o['aether.k125'], 'x');
 
     // Falsch geformt: ok false „ungueltig“, kein Hinweis, nichts geschrieben.
     await page.click('#shClose').catch(() => {});
@@ -227,8 +233,8 @@ describe('Speichern bestätigen', () => {
     assert.equal((await storedObj(page))['aether.ok'], undefined);
     h = await hint(page);
     assert.equal(h.sichtbar, false, 'falsch geformte Nachricht zeigt keinen Hinweis');
-    // Einzel-Nachricht mit id: ebenfalls Antwort (vorhandener Schlüssel – bei 64 Schlüsseln geht Ändern weiter,
-    // ein 65. Schlüssel nicht).
+    // Einzel-Nachricht mit id: ebenfalls Antwort (vorhandener Schlüssel – bei 128 Schlüsseln geht Ändern weiter,
+    // ein 129. Schlüssel nicht).
     await post(frame, { type: 'aether:setting', id: 'e1', key: 'aether.k0', value: 'ja' });
     assert.deepEqual(await waitAck(frame, 'e1'), { type: 'aether:settings-ack', id: 'e1', ok: true, grund: null, keys: ['aether.k0'] });
     await post(frame, { type: 'aether:setting', id: 'e2', key: 'aether.ok', value: 'ja' });
@@ -424,7 +430,7 @@ const schreibt = (page) => page.evaluate(() => window.__schreibt);
 // ---------------------------------------------------------------------------
 // Ankündigung AETHER_HOST.settingsAck
 // ---------------------------------------------------------------------------
-const HOST = { version: 1, settings: true, feedback: true, dialogInput: true, settingsAck: true };
+const HOST = { version: 1, settings: true, feedback: true, dialogInput: true, settingsAck: true, settingsMaxKeys: 128 };
 describe('Ankündigung settingsAck', () => {
   test('a) im Spiel-iframe: AETHER_HOST.settingsAck === true, version 1, settings/feedback/dialogInput unverändert', async () => {
     const context = await newContext();
@@ -471,6 +477,41 @@ describe('Ankündigung settingsAck', () => {
     frame = await startGame(page);
     assert.deepEqual(await frame.evaluate(() => window.__t.settings), { 'aether.touch.boost': 'true', 'aether.vol': '0.5', 'aether.waechter': '1' });
     assert.deepEqual(await frame.evaluate(() => window.__t.alle), [], 'ohne eigene Nachricht bekommt das Spiel nichts');
+    assert.deepEqual(log.errors, []);
+    await context.close();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Ansage der Schlüssel-Grenze: AETHER_HOST.settingsMaxKeys (Teil 1 von 2; README „Schlüssel-Grenze ansagen“)
+// ---------------------------------------------------------------------------
+describe('Ansage settingsMaxKeys', () => {
+  test('a) im Spiel-iframe: AETHER_HOST.settingsMaxKeys === 128 (ganze Zahl), version 1, übrige Felder unverändert', async () => {
+    const context = await newContext();
+    const { page, log } = await newPage(context);
+    const frame = await startGame(page);
+    const host = await frame.evaluate(() => window.__t.host);
+    assert.equal(host.settingsMaxKeys, 128);
+    assert.ok(Number.isSafeInteger(host.settingsMaxKeys));
+    assert.equal(host.version, 1);
+    assert.deepEqual([host.settings, host.feedback, host.dialogInput, host.settingsAck], [true, true, true, true]);
+    assert.deepEqual(Object.keys(host), ['version', 'settings', 'feedback', 'dialogInput', 'settingsAck', 'settingsMaxKeys'], 'nur ein zusätzliches Feld');
+    assert.deepEqual(log.errors, []);
+    await context.close();
+  });
+
+  test('b) ein Spiel, das die Grenze liest, kann genau so viele Schlüssel in einer Sammel-Nachricht speichern; einer mehr wird abgewiesen', async () => {
+    const context = await newContext();
+    const { page, log } = await newPage(context);
+    const frame = await startGame(page);
+    const n = await frame.evaluate(() => window.AETHER_HOST.settingsMaxKeys);
+    const items = Array.from({ length: n }, (_, i) => ({ key: 'aether.g' + i, value: String(i) }));
+    await post(frame, { type: 'aether:settings', id: 'alle', items });
+    assert.equal((await waitAck(frame, 'alle')).ok, true, n + ' Schlüssel gespeichert');
+    assert.equal(Object.keys(await storedObj(page)).length, 128);
+    await post(frame, { type: 'aether:setting', id: 'mehr', key: 'aether.g' + n, value: 'x' });
+    assert.deepEqual(await waitAck(frame, 'mehr'), { type: 'aether:settings-ack', id: 'mehr', ok: false, grund: 'grenze', keys: ['aether.g' + n] });
+    assert.equal(Object.keys(await storedObj(page)).length, 128, 'der 129. Schlüssel wird nicht gespeichert');
     assert.deepEqual(log.errors, []);
     await context.close();
   });

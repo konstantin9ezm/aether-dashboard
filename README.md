@@ -193,7 +193,7 @@ Stattdessen bittet das Spiel das Dashboard per `postMessage`, Dinge stellvertret
 Vom Dashboard ins Spiel, beim Start als erstes Skript im `srcdoc` (vor dem Boot-Skript und allen Spielskripten):
 
 ```js
-window.AETHER_HOST = { version: 1, settings: true, feedback: true, dialogInput: true, settingsAck: true };
+window.AETHER_HOST = { version: 1, settings: true, feedback: true, dialogInput: true, settingsAck: true, settingsMaxKeys: 128 };
 window.AETHER_HOST_SETTINGS = { "<schlüssel>": "<wert>", ... }; // gespeicherte Spiel-Einstellungen, sonst {}
 ```
 
@@ -208,6 +208,10 @@ ein Dashboard mit diesem Feld versteht `aether:dialog-input`. Ein Spiel schickt 
 `settingsAck: true` ist ebenso eine rückwärtskompatible Erweiterung innerhalb von Version 1 (siehe „Speichern
 bestätigen“): Das Dashboard beantwortet Speicher-Nachrichten mit `id` durch `aether:settings-ack` und versteht die
 Sammel-Nachricht `aether:settings`.
+
+`settingsMaxKeys: 128` ist ebenso eine rückwärtskompatible Erweiterung innerhalb von Version 1 (siehe
+„Schlüssel-Grenze ansagen“): So viele Schlüssel nimmt das Dashboard in `aether.gameSettings` an. Fehlt das Feld,
+gilt 64.
 
 | Richtung | Nachricht | Wirkung |
 |---|---|---|
@@ -227,7 +231,8 @@ Regeln:
 - Das Dashboard nimmt eine Nachricht nur an, wenn `event.source === iframe.contentWindow` ist und `type` exakt
   stimmt. Das Spiel prüft bei `aether:feedback-state`, dass `event.source === window.parent` ist.
 - Schlüssel: genau `/^aether\.[A-Za-z0-9_.-]{1,64}$/`. Wert: String mit höchstens 1024 Zeichen oder `null`.
-  Höchstens 64 Schlüssel. Alles andere wird stillschweigend ignoriert.
+  Höchstens 128 Schlüssel (bis Dashboard-PR „Einstellungs-Budget 128“: 64; angesagt in `AETHER_HOST.settingsMaxKeys`).
+  Alles andere wird stillschweigend ignoriert.
 - `subject` höchstens 200 Zeichen, `body` höchstens 4000 Zeichen (das Dashboard kürzt längere Texte). Beide
   müssen Strings sein.
 - Die Empfänger-Adresse ist fest `feedback.aether@gmail.com`. Das Dashboard baut den `mailto:`-Link selbst und
@@ -262,15 +267,15 @@ Typen, also auch `aether:settings-ack`.
   ist; sonst (älteres Dashboard ohne das Feld) wie bisher einzelne `aether:setting` ohne `id`. Spiele, die das Feld nicht
   kennen, sind nicht betroffen: Für sie ändert sich nichts.
 
-- **Sammel-Nachricht** `{ type: "aether:settings", id?, items: [{ key, value }, …] }`: 1 bis 64 Einträge. Gleiche
+- **Sammel-Nachricht** `{ type: "aether:settings", id?, items: [{ key, value }, …] }`: 1 bis 128 Einträge (vorher 64). Gleiche
   Regeln wie bei `aether:setting` (Schlüssel-Muster, Wert String ≤ 1024 Zeichen oder `null` = löschen). Ein späterer
-  Eintrag mit demselben Schlüssel gewinnt. Das Dashboard prüft vorher alles (Form, Grenzen, höchstens 64 Schlüssel nach
+  Eintrag mit demselben Schlüssel gewinnt. Das Dashboard prüft vorher alles (Form, Grenzen, höchstens 128 Schlüssel nach
   dem Schreiben) und schreibt dann in **einem** `localStorage.setItem`: alle oder keiner. Bei einem Fehler bleibt der
   alte Stand.
 - **Antwort** auf jede Nachricht mit gültiger `id` (Text mit 1–64 Zeichen oder ganze Zahl), einzeln oder als Sammel-Nachricht:
   `{ type: "aether:settings-ack", id, ok: true|false, grund, keys }`. `grund` ist bei `ok: true` `null`, sonst
-  `"voll"` (QuotaExceededError, Speicher des Browsers voll), `"grenze"` (Wert über 1024 Zeichen oder mehr als 64
-  Schlüssel), `"ungueltig"` (Schlüssel/Wert falsch geformt, `items` kein Feld mit 1–64 Einträgen), `"anderes-fenster"`
+  `"voll"` (QuotaExceededError, Speicher des Browsers voll), `"grenze"` (Wert über 1024 Zeichen oder mehr als 128
+  Schlüssel), `"ungueltig"` (Schlüssel/Wert falsch geformt, `items` kein Feld mit 1–128 Einträgen), `"anderes-fenster"`
   (dieses Fenster speichert nicht, siehe „Nur ein Fenster speichert“) oder `"fehler"` (anderer Fehler beim Schreiben).
   `keys` = die Schlüssel der Nachricht (ohne Doppelte). Die Antwort geht an genau das Spiel-iframe, das gefragt hat.
 - **Ohne `id`** (bzw. mit ungültiger `id`) verhält sich jede Nachricht wie bisher: Es gibt keine Antwort, Falsches wird
@@ -293,6 +298,26 @@ Typen, also auch `aether:settings-ack`.
   Fokus, pausiert das Spiel nicht und nimmt außerhalb seiner Fläche keine Eingaben an. Nach „×“ per Tastatur geht der
   Fokus zurück ins Spiel.
 - Beendet man das Spiel, verfallen zurückgehaltene Werte („gelten nur bis zum Schließen“), und der Hinweis verschwindet.
+
+### Schlüssel-Grenze ansagen (Ergänzung zu Version 1, selbst gewählt)
+
+Rückwärtskompatible Ergänzung innerhalb von Version 1 (`AETHER_HOST.version` bleibt `1`, nur ein zusätzliches Feld).
+Der Name ist **selbst gewählt**.
+
+- **Feld `AETHER_HOST.settingsMaxKeys`** (ganze Zahl, heute `128`): So viele Schlüssel nimmt dieses Dashboard in
+  `aether.gameSettings` an (Konstante `MAX_SETTINGS` in `index.html`). Es steht an jeder Stelle, an der `AETHER_HOST`
+  ins Spiel-iframe kommt (alle gehen über `hostScript()`), also schon beim ersten Skript, vor allen Spielskripten:
+  `window.AETHER_HOST.settingsMaxKeys`.
+- **Fehlt das Feld** (älteres Dashboard), muss das Spiel **64** annehmen – so viele nehmen ältere Dashboards an. Ein
+  Spiel liest die Grenze also z. B. so: `var max = (window.AETHER_HOST && Number.isSafeInteger(window.AETHER_HOST.settingsMaxKeys)) ? window.AETHER_HOST.settingsMaxKeys : 64;`
+- **Spiele, die das Feld nicht kennen**, merken nichts: Sie begrenzen sich weiter selbst (heute auf 64) und das
+  Dashboard nimmt das wie bisher an.
+- Mit der Grenze steigt auch die Zahl der Einträge je Sammel-Nachricht `aether:settings` auf 1 bis 128. Wert-Grenze
+  (1024 Zeichen), Schlüssel-Muster, Speicherort `aether.gameSettings`, Format der Werte, `aether:settings-ack` und die
+  Gründe (`grenze`, `ungueltig`, …) bleiben unverändert. Ein 129. Schlüssel wird wie bisher ein 65. abgewiesen
+  (Antwort `grenze`, Hinweis „Grenze überschritten“); im Hinweistext steht jetzt „höchstens 128 Einstellungen“.
+- Eine eigene Grenze für die Gesamtlänge des JSON hat das Dashboard nicht (nur je Wert 1024 Zeichen); im ungünstigsten
+  Fall sind 128 Schlüssel rund 140.000 Zeichen, weit unter dem `localStorage`-Platz eines Browsers.
 
 ### Nur ein Fenster speichert
 
@@ -1784,7 +1809,7 @@ Die Tests bauen die GitHub-REST-API mit Playwright-Routing nach und prüfen die 
   keine Prüfung.
 - `tests/host.test.js` – Schnittstelle Spiel ↔ Dashboard im **vollen Chromium** (`channel: "chromium"`, nicht die
   Headless-Shell): Einstellungen speichern/löschen, Ablehnung ungültiger Nachrichten und fremder Quellen, Grenze von
-  64 Schlüsseln, `"</script>"` im Wert, „Token löschen“; Feedback-Dialog mit echtem Klick und echter Enter-Taste
+  128 Schlüsseln (der 129. abgewiesen, beim Lesen höchstens 128), `"</script>"` im Wert, „Token löschen“; Feedback-Dialog mit echtem Klick und echter Enter-Taste
   (Nachweis über die Chromium-Meldung „Launched external handler for 'mailto:…'“), Controller-„press“ auf „Mail
   öffnen“ mit und ohne Nutzeraktivierung (sofort Hinweis, kein `mailto:`-Versuch, gezählt per CDP
   `Page.frameRequestedNavigation`), Kürzen auf 2000 Zeichen,
@@ -1794,7 +1819,7 @@ Die Tests bauen die GitHub-REST-API mit Playwright-Routing nach und prüfen die 
   kein Ansichtswechsel, Dialog unberührt, das Dashboard fängt die Taste nicht ab (`defaultPrevented` bleibt aus,
   auch ohne Fokus im Feld). Gegenprobe (muss rot werden): Backspace-Zweig greift auch ohne offenen Dialog.
 - `tests/speichern.test.js` – Speichern bestätigen, Nur ein Fenster speichert, Speicher-Schutz (Headless Chromium,
-  Test-Spiel): a) Sammel-Nachricht alle bzw. keiner (Wert > 1024, mehr als 64 Schlüssel, genau 64, `null` löscht),
+  Test-Spiel): a) Sammel-Nachricht alle bzw. keiner (Wert > 1024, mehr als 128 Schlüssel, mehr als 128 Einträge = `ungueltig`, genau 128, `null` löscht),
   `ungueltig` ohne Hinweis, Einzel-Nachricht mit `id`; b) ohne `id` keine Antwort, ungültige `id` = ohne `id`;
   c) QuotaExceededError → Antwort `voll`, ein Hinweis bei zwei Fehlern, Spiel behält den Fokus, Details mit
   Schlüsseln, „Erneut versuchen“ noch voll (bleibt rot) bzw. nach Freigabe → grün, weg nach ca. 3 s; nächstes
@@ -2015,6 +2040,10 @@ Die Tests bauen die GitHub-REST-API mit Playwright-Routing nach und prüfen die 
   Spiel-iframe, `version` 1, übrige Felder unverändert; b) Test-Spiel liest `settingsAck` und schickt eine
   Sammel-Nachricht mit `id` → Antwort `ok: true`, Werte gespeichert; c) Test-Spiel ohne Kenntnis des Felds (einzeln,
   ohne `id`) wie vorher. Gegenprobe (muss rot werden): Feld in `hostScript()` entfernt → a) und b) rot.
+- Ansage `settingsMaxKeys` (`tests/speichern.test.js`, „Ansage settingsMaxKeys“; dazu die Grenzen-Tests in
+  `tests/host.test.js` und `tests/speichern.test.js` a)): a) Feld im Spiel-iframe, Wert 128, nur ein zusätzliches Feld;
+  b) ein Spiel, das die Grenze liest, speichert genau so viele Schlüssel in einer Sammel-Nachricht, der 129. bekommt
+  `grenze`. Gegenprobe (muss rot werden): `MAX_SETTINGS` vorübergehend 64 → die neuen Tests rot.
 
 ### Zeitabhängige Tests: Seitenuhr statt Wanduhr
 
